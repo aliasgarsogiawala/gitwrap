@@ -1,0 +1,230 @@
+@import "tailwindcss";
+
+/*
+  Design tokens.
+  Fluid sizes use cqw: inside the story frame they follow the frame width,
+  elsewhere they fall back to the small viewport width.
+  One type family (Anybody, variable width 50 to 150 and weight 100 to 900).
+  Width is the expressive axis: numbers condense as they get louder.
+  Colour comes in full-strength surfaces, one per slide, never as a tint on a neutral page.
+*/
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-cobalt: #1f2bff;
+  --color-cobalt-deep: #1219b8;
+  --color-lilac: #ebe7ff;
+  --color-sun: #ffd23f;
+  --color-gum: #ff6fb5;
+  --color-mint: #6df2c1;
+  --color-tangerine: #ff7a1a;
+  --color-ink: #000000;
+
+  --font-sans: var(--font-anybody), ui-sans-serif, system-ui, sans-serif;
+
+  --text-mega: clamp(4.5rem, 24cqw, 22rem);
+  --text-mega--line-height: 0.8;
+  --text-display: clamp(3.25rem, 14cqw, 11rem);
+  --text-display--line-height: 0.86;
+  --text-headline: clamp(2rem, 9cqw, 4.75rem);
+  --text-headline--line-height: 0.95;
+
+  --tracking-crush: -0.055em;
+  --tracking-tight: -0.03em;
+
+  --ease-snap: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-drop: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/*
+  Surfaces. Every full-screen composition sets data-surface and inherits its
+  background, foreground and the five contribution-cell levels.
+*/
+@layer base {
+  :root {
+    --surface-bg: var(--color-cobalt);
+    --surface-fg: var(--color-lilac);
+    --cell-0: color-mix(in oklab, var(--color-lilac) 10%, transparent);
+    --cell-1: color-mix(in oklab, var(--color-lilac) 26%, transparent);
+    --cell-2: color-mix(in oklab, var(--color-lilac) 46%, transparent);
+    --cell-3: color-mix(in oklab, var(--color-lilac) 72%, transparent);
+    --cell-4: var(--color-sun);
+    --surface-accent: var(--color-sun);
+    --surface-accent-fg: var(--color-ink);
+  }
+
+  [data-surface="cobalt"] {
+    --surface-bg: var(--color-cobalt);
+    --surface-fg: var(--color-lilac);
+  }
+
+  [data-surface="sun"] {
+    --surface-bg: var(--color-sun);
+    --surface-fg: var(--color-ink);
+    --cell-0: color-mix(in oklab, var(--color-ink) 8%, transparent);
+    --cell-1: color-mix(in oklab, var(--color-ink) 22%, transparent);
+    --cell-2: color-mix(in oklab, var(--color-ink) 42%, transparent);
+    --cell-3: color-mix(in oklab, var(--color-ink) 68%, transparent);
+    --cell-4: var(--color-cobalt);
+    --surface-accent: var(--color-cobalt);
+    --surface-accent-fg: var(--color-lilac);
+  }
+
+  [data-surface="ink"] {
+    --surface-bg: var(--color-ink);
+    --surface-fg: var(--color-lilac);
+    --cell-0: color-mix(in oklab, var(--color-mint) 9%, transparent);
+    --cell-1: color-mix(in oklab, var(--color-mint) 30%, transparent);
+    --cell-2: color-mix(in oklab, var(--color-mint) 52%, transparent);
+    --cell-3: color-mix(in oklab, var(--color-mint) 76%, transparent);
+    --cell-4: var(--color-mint);
+    --surface-accent: var(--color-mint);
+    --surface-accent-fg: var(--color-ink);
+  }
+
+  [data-surface="gum"] {
+    --surface-bg: var(--color-gum);
+    --surface-fg: var(--color-ink);
+    --cell-0: color-mix(in oklab, var(--color-ink) 8%, transparent);
+    --cell-1: color-mix(in oklab, var(--color-ink) 22%, transparent);
+    --cell-2: color-mix(in oklab, var(--color-ink) 42%, transparent);
+    --cell-3: color-mix(in oklab, var(--color-ink) 68%, transparent);
+    --cell-4: var(--color-ink);
+    --surface-accent: var(--color-ink);
+    --surface-accent-fg: var(--color-gum);
+  }
+
+  [data-surface="tangerine"] {
+    --surface-bg: var(--color-tangerine);
+    --surface-fg: var(--color-ink);
+    --cell-0: color-mix(in oklab, var(--color-ink) 8%, transparent);
+    --cell-1: color-mix(in oklab, var(--color-ink) 22%, transparent);
+    --cell-2: color-mix(in oklab, var(--color-ink) 42%, transparent);
+    --cell-3: color-mix(in oklab, var(--color-ink) 68%, transparent);
+    --cell-4: var(--color-lilac);
+    --surface-accent: var(--color-ink);
+    --surface-accent-fg: var(--color-tangerine);
+  }
+
+  [data-surface="mint"] {
+    --surface-bg: var(--color-mint);
+    --surface-fg: var(--color-ink);
+    --cell-0: color-mix(in oklab, var(--color-ink) 8%, transparent);
+    --cell-1: color-mix(in oklab, var(--color-ink) 22%, transparent);
+    --cell-2: color-mix(in oklab, var(--color-ink) 42%, transparent);
+    --cell-3: color-mix(in oklab, var(--color-ink) 68%, transparent);
+    --cell-4: var(--color-ink);
+    --surface-accent: var(--color-ink);
+    --surface-accent-fg: var(--color-mint);
+  }
+
+  [data-surface="lilac"] {
+    --surface-bg: var(--color-lilac);
+    --surface-fg: var(--color-ink);
+    --cell-0: color-mix(in oklab, var(--color-cobalt) 9%, transparent);
+    --cell-1: color-mix(in oklab, var(--color-cobalt) 26%, transparent);
+    --cell-2: color-mix(in oklab, var(--color-cobalt) 48%, transparent);
+    --cell-3: color-mix(in oklab, var(--color-cobalt) 74%, transparent);
+    --cell-4: var(--color-cobalt);
+    --surface-accent: var(--color-cobalt);
+    --surface-accent-fg: var(--color-lilac);
+  }
+
+  [data-surface] {
+    background-color: var(--surface-bg);
+    color: var(--surface-fg);
+  }
+
+  html {
+    background: var(--color-cobalt);
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-variation-settings: normal;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: var(--color-sun);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--surface-accent);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  /* A contribution square. Its colour comes from data-level and the surface. */
+  .cell {
+    aspect-ratio: 1;
+    border-radius: 2px;
+    background-color: var(--cell-0);
+    transition: background-color 420ms var(--ease-snap);
+    transition-delay: calc(var(--col, 0) * 7ms);
+  }
+  .cell[data-level="1"] { background-color: var(--cell-1); }
+  .cell[data-level="2"] { background-color: var(--cell-2); }
+  .cell[data-level="3"] { background-color: var(--cell-3); }
+  .cell[data-level="4"] { background-color: var(--cell-4); }
+
+  /* Columns sweep in left to right, like a year filling up. */
+  .cell-sweep {
+    animation: cell-in 700ms var(--ease-drop) both;
+    animation-delay: calc(var(--col, 0) * 22ms + var(--row, 0) * 30ms);
+  }
+
+  /* Headline width stretch, the single orchestrated load moment. */
+  .stretch-in {
+    animation: stretch-in 1100ms var(--ease-snap) both;
+  }
+}
+
+@keyframes cell-in {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes stretch-in {
+  from {
+    font-stretch: 150%;
+    letter-spacing: 0.02em;
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fill-bar {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes pulse-level {
+  0%, 100% { background-color: var(--cell-0); }
+  50% { background-color: var(--cell-4); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cell-sweep,
+  .stretch-in {
+    animation: none;
+  }
+  .cell {
+    transition: none;
+  }
+}
