@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
 import { normalizeUsername } from "@/lib/github/username";
+import { unlockAudio } from "@/lib/music/audio-context";
 import { wrappedPath } from "@/lib/share/urls";
 
 interface Props {
@@ -30,6 +31,9 @@ export function UsernameForm({ value, onChange }: Props) {
       return;
     }
     setError(null);
+    // This click is the gesture browsers need before audio: unlock now so
+    // the soundtrack can start with the story.
+    unlockAudio();
     startTransition(() => router.push(wrappedPath(login)));
   }
 

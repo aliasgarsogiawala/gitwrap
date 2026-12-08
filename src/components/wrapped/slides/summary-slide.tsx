@@ -1,10 +1,13 @@
 "use client";
 
 import { motion } from "motion/react";
+import { Suspense, use } from "react";
 import Image from "next/image";
 
 import { MetricNote } from "@/components/ui/metric-note";
 import { fitToMeasure } from "@/lib/design/fit";
+import { CARD_SURFACES } from "@/lib/design/surfaces";
+import { ANTHEMS } from "@/lib/music/anthems";
 import { formatHour, formatNumber, formatPercent, plural } from "@/lib/format";
 import { EASE_SNAP } from "@/lib/motion/easing";
 import { valueOf } from "@/lib/wrapped/metric";
@@ -25,7 +28,8 @@ interface Fact {
  * six highlights. Everything above the buttons is the shareable crop.
  */
 export function SummarySlide({ data }: SlideProps) {
-  const { restart } = useWrappedPlayer();
+  const { restart, surfaceOverride, setSurfaceOverride } = useWrappedPlayer();
+  const surface = surfaceOverride ?? "gum";
   const { personality, profile, period } = data;
   const total = valueOf(data.contributions.total) ?? 0;
   const longest = valueOf(data.streaks.longest);
@@ -107,6 +111,14 @@ export function SummarySlide({ data }: SlideProps) {
             ),
           )}
         </div>
+        <div className="flex flex-col gap-0.5 text-sm font-bold">
+          <Suspense fallback={null}>
+            <TwinLine />
+          </Suspense>
+          <p>
+            Anthem: {ANTHEMS[personality.id].title}, {ANTHEMS[personality.id].artist}
+          </p>
+        </div>
       </div>
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-4 border-t-[3px] border-current pt-4">
@@ -128,7 +140,38 @@ export function SummarySlide({ data }: SlideProps) {
         ))}
       </dl>
 
-      <ShareActions login={profile.login} onReplay={restart} />
+      <div className="flex flex-col gap-3">
+        <div
+          className="pointer-events-auto flex items-center gap-2"
+          role="radiogroup"
+          aria-label="Card colour"
+        >
+          {CARD_SURFACES.map((option) => (
+            <button
+              key={option}
+              type="button"
+              role="radio"
+              aria-checked={surface === option}
+              aria-label={option}
+              data-surface={option}
+              onClick={() => setSurfaceOverride(option)}
+              className={`size-8 border-2 ${surface === option ? "border-[var(--surface-fg)] outline-2 outline-offset-2 outline-current" : "border-black/20"}`}
+            />
+          ))}
+        </div>
+        <ShareActions login={profile.login} surface={surface} onReplay={restart} />
+      </div>
     </div>
+  );
+}
+
+function TwinLine() {
+  const { twin } = useWrappedPlayer();
+  const result = use(twin);
+  if (!result?.twin) return null;
+  return (
+    <p>
+      Git twin: @{result.twin.login}, {result.similarity}% match
+    </p>
   );
 }

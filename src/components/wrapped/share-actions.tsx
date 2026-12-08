@@ -3,18 +3,17 @@
 import { Check, Download, RotateCcw, Share2 } from "lucide-react";
 import { useState } from "react";
 
-import { ogImagePath, wrappedPath } from "@/lib/share/urls";
+import { cardImagePath, wrappedPath } from "@/lib/share/urls";
 
 interface Props {
   login: string;
+  /** Card colour, passed to the image so the download matches the screen. */
+  surface: string;
   onReplay: () => void;
 }
 
-/**
- * Share, download and replay. The download is the per-user Open Graph image
- * for now; a portrait story card is the planned replacement (see README).
- */
-export function ShareActions({ login, onReplay }: Props) {
+/** Share, download the portrait story card, and replay. */
+export function ShareActions({ login, surface, onReplay }: Props) {
   const [copied, setCopied] = useState(false);
 
   async function share() {
@@ -42,7 +41,7 @@ export function ShareActions({ login, onReplay }: Props) {
         {copied ? "Link copied" : "Share"}
       </button>
       <a
-        href={ogImagePath(login)}
+        href={cardImagePath(login, surface)}
         download={`${login}-wrapped-2026.png`}
         className={`${button} border-2 border-ink`}
       >

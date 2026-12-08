@@ -1,0 +1,158 @@
+import { ImageResponse } from "next/og";
+
+import { isCardSurface, SURFACE_COLORS } from "@/lib/design/surfaces";
+import { formatHour, formatNumber, formatPercent, plural } from "@/lib/format";
+import { normalizeUsername } from "@/lib/github/username";
+import { ANTHEMS } from "@/lib/music/anthems";
+import { PRESETS } from "@/lib/music/presets";
+import { cardFontOptions } from "@/lib/share/fonts";
+import { siteUrl } from "@/lib/share/urls";
+import { getTwin } from "@/lib/twin/get-twin";
+import { getWrapped } from "@/lib/wrapped/get-wrapped";
+import { valueOf } from "@/lib/wrapped/metric";
+import { MONTH_NAMES } from "@/lib/wrapped/period";
+
+const WIDTH = 1080;
+const HEIGHT = 1920;
+const PAD = 80;
+
+/**
+ * Portrait story card (1080×1920) for Instagram, WhatsApp status and the
+ * "Save image" button. `?surface=gum|cobalt|sun|mint|ink` picks the colour.
+ * Satori rules: elements with several children need display flex, and
+ * text plus an expression must be one template string.
+ */
+export async function GET(request: Request, ctx: RouteContext<"/api/card/[username]">) {
+  const { username } = await ctx.params;
+  const login = normalizeUsername(decodeURIComponent(username));
+  if (!login) return new Response("Not a GitHub username", { status: 400 });
+
+  const surfaceParam = new URL(request.url).searchParams.get("surface");
+  const colors = SURFACE_COLORS[isCardSurface(surfaceParam) ? surfaceParam : "gum"];
+
+  const [result, twin, fonts] = await Promise.all([getWrapped(login), getTwin(login), cardFontOptions()]);
+  if (!result.ok) return Response.json({ error: result.error }, { status: 404 });
+  const { data } = result;
+
+  const total = valueOf(data.contributions.total) ?? 0;
+  const longest = valueOf(data.streaks.longest);
+  const language = valueOf(data.languages)?.[0];
+  const month = valueOf(data.rhythm.busiestMonth);
+  const created = valueOf(data.repositories.createdThisYear)?.length ?? 0;
+  const hours = data.rhythm.commitHours;
+  const peakHour = hours.status === "sample" ? hours.value.indexOf(Math.max(...hours.value)) : null;
+  const preset = PRESETS[data.personality.id];
+  const anthem = ANTHEMS[data.personality.id];
+
+  const facts = [
+    { value: formatNumber(total), label: plural(total, "contribution") },
+    longest && { value: String(longest.days), label: "day streak" },
+    language && { value: language.name, label: `${formatPercent(language.share)} of your work (est.)` },
+    peakHour !== null && { value: formatHour(peakHour), label: "peak hour (sampled)" },
+    month && { value: MONTH_NAMES[month.month], label: "best month" },
+    { value: formatNumber(created), label: `new public ${plural(created, "repo")}` },
+  ].filter(Boolean) as { value: string; label: string }[];
+
+  const yearStart = new Date(Date.UTC(data.period.year, 0, 1)).getUTCDay();
+  const levels = [...Array<number>(yearStart).fill(-1), ...data.contributions.calendar.map((d) => d.level)];
+  const weeks = Array.from({ length: 53 }, (_, w) => levels.slice(w * 7, w * 7 + 7));
+  const cell = 15;
+  const gap = 2.6;
+
+  return new ImageResponse(
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        width: "100%",
+        height: "100%",
+        padding: PAD,
+        background: colors.bg,
+        color: colors.fg,
+        fontFamily: "Anybody",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- satori renders plain img */}
+        <img src={data.profile.avatarUrl} width={120} height={120} alt="" style={{ objectFit: "cover" }} />
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <div style={{ fontSize: 48 }}>{`@${data.profile.login}`}</div>
+          <div style={{ fontSize: 30 }}>{`GitHub Wrapped ${data.period.year}`}</div>
+        </div>
+      </div>
+
+      <div
+        style={{
+          display: "flex",
+          marginTop: 70,
+          fontFamily: "Anybody Condensed",
+          fontSize: 190,
+          lineHeight: 0.86,
+          textTransform: "uppercase",
+          letterSpacing: -4,
+        }}
+      >
+        {data.personality.title}
+      </div>
+      <div style={{ display: "flex", marginTop: 28, fontSize: 40, lineHeight: 1.2 }}>
+        {data.personality.tagline}
+      </div>
+
+      <div style={{ display: "flex", gap, marginTop: 60 }}>
+        {weeks.map((week, w) => (
+          <div key={w} style={{ display: "flex", flexDirection: "column", gap }}>
+            {Array.from({ length: 7 }, (_, d) => {
+              const level = week[d];
+              return (
+                <div
+                  key={d}
+                  style={{
+                    width: cell,
+                    height: cell,
+                    borderRadius: 2,
+                    background: level === undefined || level < 0 ? "transparent" : colors.cells[level],
+                  }}
+                />
+              );
+            })}
+          </div>
+        ))}
+      </div>
+
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          marginTop: 60,
+          paddingTop: 40,
+          borderTop: `6px solid ${colors.fg}`,
+          rowGap: 40,
+        }}
+      >
+        {facts.map((fact) => (
+          <div key={fact.label} style={{ display: "flex", flexDirection: "column", width: "50%" }}>
+            <div style={{ fontFamily: "Anybody Condensed", fontSize: 104, lineHeight: 0.9 }}>
+              {fact.value}
+            </div>
+            <div style={{ fontSize: 28, marginTop: 8 }}>{fact.label}</div>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: "auto", fontSize: 32 }}>
+        {twin?.twin && <div>{`Git twin: @${twin.twin.login}, ${twin.similarity}% match`}</div>}
+        <div>{`Anthem: ${anthem.title}, ${anthem.artist}`}</div>
+        <div>{`Soundtrack: ${preset.genre}, ${preset.bpm} bpm, made from this graph`}</div>
+        <div
+          style={{ fontSize: 26, marginTop: 20 }}
+        >{`${siteUrl().host}/${data.profile.login.toLowerCase()}`}</div>
+      </div>
+    </div>,
+    {
+      width: WIDTH,
+      height: HEIGHT,
+      fonts,
+      headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" },
+    },
+  );
+}

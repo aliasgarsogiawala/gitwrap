@@ -1,10 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
+
+import { unlockAudio } from "@/lib/music/audio-context";
 
 import { HeroGrid } from "./hero-grid";
 import { UsernameForm } from "./username-form";
 import { Wordmark } from "@/components/ui/wordmark";
+
+const EXAMPLES = ["torvalds", "yyx990803", "sindresorhus", "karpathy"];
 
 export function Landing() {
   const [username, setUsername] = useState("");
@@ -47,13 +52,39 @@ export function Landing() {
             Type any GitHub username to replay its public 2026: streaks, busiest days, languages, the hours it
             kept, and a card to share at the end.
           </p>
-          <UsernameForm value={username} onChange={setUsername} />
+          <div className="flex flex-col gap-3">
+            <UsernameForm value={username} onChange={setUsername} />
+            <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-base">
+              <span className="opacity-70">Or watch one:</span>
+              {EXAMPLES.map((login) => (
+                <Link
+                  key={login}
+                  href={`/${login}`}
+                  onClick={unlockAudio}
+                  className="font-bold underline decoration-2 underline-offset-4 hover:text-sun"
+                >
+                  {login}
+                </Link>
+              ))}
+            </p>
+          </div>
         </div>
       </div>
 
       <footer className="flex flex-col gap-1 px-5 pb-6 text-sm opacity-70 sm:flex-row sm:justify-between sm:px-10">
         <span>No sign-in. Only public activity is read.</span>
-        <span>An independent project, not affiliated with GitHub.</span>
+        <span>
+          Inspired by{" "}
+          <a
+            href="https://git-wrapped.com"
+            className="underline underline-offset-2"
+            target="_blank"
+            rel="noreferrer"
+          >
+            git-wrapped.com
+          </a>
+          . An independent project, not affiliated with GitHub.
+        </span>
       </footer>
     </main>
   );

@@ -13,4 +13,8 @@ export function siteUrl(): URL {
 
 export const wrappedPath = (login: string) => `/${login.toLowerCase()}`;
 
+/** Portrait 1080×1920 story card, in one of the card colours. */
+export const cardImagePath = (login: string, surface: string) =>
+  `/api/card/${login.toLowerCase()}?surface=${surface}`;
+
 export const ogImagePath = (login: string) => `${wrappedPath(login)}/opengraph-image`;

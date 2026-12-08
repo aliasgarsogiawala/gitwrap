@@ -6,10 +6,12 @@ import Image from "next/image";
 import { Rise } from "@/components/ui/rise";
 import { formatLongDate, ordinal, yearsBetween } from "@/lib/format";
 import { EASE_SNAP } from "@/lib/motion/easing";
+import { useWrappedPlayer } from "../player-context";
 import type { SlideProps } from "./types";
 
 export function IntroSlide({ data }: SlideProps) {
   const { profile, period } = data;
+  const { sound } = useWrappedPlayer();
   const firstName = profile.name?.trim().split(/\s+/)[0] || profile.login;
   // Joined in March 2019 and it is December 2026: this is their 8th year.
   const onGitHub = yearsBetween(profile.createdAt, period.to) + 1;
@@ -41,6 +43,15 @@ export function IntroSlide({ data }: SlideProps) {
           {period.isPartial ? ", and the year is not over yet." : "."} Your {ordinal(onGitHub)} year on
           GitHub.
         </motion.p>
+        {!sound.playing && (
+          <button
+            type="button"
+            onClick={sound.toggle}
+            className="pointer-events-auto self-start border-2 border-current px-3 py-2 text-sm font-bold"
+          >
+            Turn the sound on. Your year has a soundtrack.
+          </button>
+        )}
       </div>
 
       {/* The year, cropped by the bottom edge of the screen. */}

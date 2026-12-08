@@ -1,6 +1,8 @@
 # GitHub Wrapped 2026
 
-Type a GitHub username and get its public 2026 played back as a full-screen story, ending on a card you can share. No sign-in.
+Type a GitHub username and get its public 2026 played back as a full-screen story, with a soundtrack generated from the contribution graph, a Git twin among well-known developers, and a card you can share. No sign-in.
+
+Inspired by [git-wrapped.com](https://git-wrapped.com). Credit to them for the idea; this is an independent take with its own design, a generated soundtrack and twin matching.
 
 ## Run it
 
@@ -20,7 +22,8 @@ On Vercel, add `GITHUB_TOKEN` to the project's environment variables. `NEXT_PUBL
 | --- | --- |
 | `/` | Landing page with the username form (static). |
 | `/<username>` | The Wrapped experience, which is also the share link. Static shell, data streams in. |
-| `/<username>/opengraph-image` | Per-user 1200×630 share image, also offered as "Save image". |
+| `/<username>/opengraph-image` | Per-user 1200×630 link preview image. |
+| `/api/card/<username>?surface=gum` | Portrait 1080×1920 story card (`gum`, `cobalt`, `sun`, `mint`, `ink`), the "Save image" download. |
 | `/api/wrapped/<username>` | The same data as JSON, with proper status codes (400/404/429/502). |
 
 ## How the code is laid out
@@ -43,6 +46,8 @@ src/components/
   wrapped/           player, loading/error screens, share actions
   wrapped/slides/    one file per slide + registry.ts (running order)
   ui/                CountUp, Rise, MetricNote, Wordmark
+src/lib/twin/        Git twin: pool of well-known developers, similarity, cached lookup
+src/lib/music/       soundtrack: presets per personality, composer, Web Audio engine
 src/lib/motion/      easing, presets, hydration-safe reduced-motion hook
 src/lib/share/       share URLs + static fonts for the OG renderer
 src/lib/design/      pixel type for drawing text in contribution squares
@@ -95,14 +100,33 @@ Current running order (slides without data are skipped, so a quiet year gets a s
 | 9 | repos | ink | Top repos by commits, new repos and their stars |
 | 10 | collaboration | tangerine | PRs opened, public PRs merged, issues, reviews, outside repos |
 | 11 | achievements | cobalt | Unlocked achievements with generated pixel badges |
-| 12 | personality | ink | The reveal, evidence, runner-up personalities |
-| 13 | summary | gum | The shareable card: personality, mini year graph, six highlights |
+| 12 | personality | ink | The reveal, evidence, runner-up personalities, the soundtrack explained |
+| 13 | anthem | tangerine | A Def Leppard anthem picked by personality, in Spotify's official player |
+| 14 | twin | sun | Closest match among 20 well-known developers, match %, shared traits |
+| 15 | summary | gum | The shareable card in 5 colours: personality, year graph, twin, six highlights |
 
 Copy lines that react to the numbers live next to each slide (e.g. `streakLine`, `hourLine`, `weekendLine`). Charts are drawn with `CellBar`, so they are made of the same squares as the year.
 
+## Git twin
+
+`lib/twin/pool.ts` lists 20 well-known developers. Their 2026 data comes through the same cached `getWrapped`, refreshed daily (`getPoolProfiles`, `cacheLife("days")`). Each profile becomes about nine 0–1 features (volume, consistency, streak, peak hour, weekend share, PR and review share, outside repos, new repos), compared by weighted distance, with a bonus for the same top language. The closest one wins, and the traits that are closest become the "you both…" lines. The UI calls it a match "just for fun", not a ranking, and the only comparison claim is a real count ("you out-contributed 5 of the 20").
+
+The first lookup of the day fetches the whole pool (about 50 s cold). The twin is not part of the page render: the story fetches it from `/api/twin/<username>` in the browser when it starts, so it loads while the story plays. Keep it that way. Doing the pool fetch inside the page held the response open and tripped the dev server's `use cache` hang detector ("A use cache function is awaiting a promise created outside it") whenever the pool was cold. A daily scheduled request to any `/<username>` page would keep it warm.
+
+## Soundtrack
+
+No audio files. `composer.ts` turns the calendar into a song: one bar per week, one note per active day on its weekday's sixteenth, pitched by contribution level, so quiet weeks are literally quiet. `presets.ts` gives each personality a genre (techno for the Commit Machine, lo-fi for the Midnight Developer, chiptune for the Repository Hoarder, and so on). `engine.ts` synthesises kick, snare, hats, bass, lead (with echo) and pads with the Web Audio API, scheduled ahead on the audio clock. Browsers only allow audio after a user gesture, so `lib/music/audio-context.ts` unlocks one shared AudioContext on the landing page's Play click: people arriving from the landing page hear the soundtrack as the story starts. Anyone opening a shared link hears it after their first tap or key press. Muting is remembered for the session, iOS is asked to play through the silent switch, and sound pauses while the tab is hidden.
+
+Testing on a phone: open `http://<your Mac's IP>:3000` (see `ipconfig getifaddr en0`). `allowedDevOrigins` in `next.config.ts` lets home-network addresses use the dev server.
+
+## Anthems
+
+`lib/music/anthems.ts` maps each personality to one of Def Leppard's top tracks on Spotify (IDs taken from their official artist page and checked against Spotify's oEmbed). The anthem slide uses Spotify's own embed through the iFrame API: Spotify holds the licence, logged-out visitors hear a 30-second preview and logged-in visitors the full song. Pressing play stops the generated soundtrack and holds the story on that slide. Never bundle the recordings or recreate the songs in the synth: that would be unlicensed use. The card and summary name the anthem as text only.
+
 ## Next steps
 
-- Portrait story card (1080×1920) for Instagram and download, next to the 1200×630 OG image.
+- Head to head: `/<a>/vs/<b>` using the same similarity code.
+- Pre-warm the twin pool with a daily Vercel Schedule.
 - Stars earned this year on older repos (stargazer timelines, paginated, capped).
 - Organisation accounts (`user(login)` does not resolve them today).
 - Invalid usernames return 200 with the not-found UI because the page streams. A small `proxy.ts` check could return a real 404 before rendering.

@@ -5,11 +5,13 @@ import { motion } from "motion/react";
 import { Rise } from "@/components/ui/rise";
 import { fitToMeasure } from "@/lib/design/fit";
 import { EASE_SNAP } from "@/lib/motion/easing";
+import { useWrappedPlayer } from "../player-context";
 import type { SlideProps } from "./types";
 
 /** The reveal. A beat of suspense, then the title word by word in gum. */
 export function PersonalitySlide({ data }: SlideProps) {
   const { personality } = data;
+  const { sound } = useWrappedPlayer();
   const words = personality.title.split(" ");
   const longestWord = Math.max(...words.map((w) => w.length));
 
@@ -52,6 +54,11 @@ export function PersonalitySlide({ data }: SlideProps) {
             ))}
           </ul>
         )}
+        <p className="text-sm">
+          {sound.playing ? "That track you are hearing" : "Your soundtrack"} is {sound.genre} at {sound.bpm}{" "}
+          bpm in {sound.keyName}, played from your contribution graph: one bar per week, one note per active
+          day.
+        </p>
         {personality.alsoFits.length > 0 && (
           <p className="text-sm opacity-70">
             Also a bit of: {personality.alsoFits.map((fit) => fit.title.replace(/^The /, "")).join(", ")}.

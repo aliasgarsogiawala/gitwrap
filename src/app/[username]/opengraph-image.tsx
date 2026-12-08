@@ -1,10 +1,8 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-
 import { ImageResponse } from "next/og";
 
 import { normalizeUsername } from "@/lib/github/username";
 import { formatNumber } from "@/lib/format";
+import { cardFontOptions } from "@/lib/share/fonts";
 import { getWrapped } from "@/lib/wrapped/get-wrapped";
 import { valueOf } from "@/lib/wrapped/metric";
 
@@ -23,18 +21,6 @@ const LEVEL_COLORS = [
   SUN,
 ];
 
-/** Static Anybody instances (OFL); satori cannot read variable fonts. */
-async function loadFonts() {
-  "use cache";
-  const dir = join(process.cwd(), "src/lib/share/fonts");
-  const [black, bold] = await Promise.all([
-    readFile(join(dir, "anybody-condensed-black.ttf")),
-    readFile(join(dir, "anybody-bold.ttf")),
-  ]);
-  // Plain Uint8Arrays: a Buffer would cross the cache boundary as JSON.
-  return { black: new Uint8Array(black), bold: new Uint8Array(bold) };
-}
-
 /**
  * Per-user share image at /<username>/opengraph-image. Uses the same cached
  * Wrapped data as the page, so it costs no extra GitHub calls.
@@ -44,17 +30,7 @@ async function loadFonts() {
 export default async function Image({ params }: { params: Promise<{ username: string }> }) {
   const { username } = await params;
   const login = normalizeUsername(decodeURIComponent(username)) ?? "";
-  const [result, fonts] = await Promise.all([getWrapped(login), loadFonts()]);
-
-  const fontOptions = [
-    {
-      name: "Anybody Condensed",
-      data: fonts.black.slice().buffer,
-      weight: 900 as const,
-      style: "normal" as const,
-    },
-    { name: "Anybody", data: fonts.bold.slice().buffer, weight: 700 as const, style: "normal" as const },
-  ];
+  const [result, fontOptions] = await Promise.all([getWrapped(login), cardFontOptions()]);
 
   if (!result.ok) {
     return new ImageResponse(

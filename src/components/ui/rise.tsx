@@ -17,6 +17,7 @@ export function Rise({ children, delay = 0, className, style }: Props) {
     <span className={`block overflow-hidden pb-[0.06em] ${className ?? ""}`} style={style}>
       <motion.span className="block" variants={riseVariants} initial="hidden" animate="shown" custom={delay}>
         {children}
+        {/* Lines are separate blocks: the space keeps words apart for screen readers and copy-paste. */}{" "}
       </motion.span>
     </span>
   );

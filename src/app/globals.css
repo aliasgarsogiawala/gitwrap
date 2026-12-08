@@ -214,6 +214,11 @@
   to { transform: scaleX(1); }
 }
 
+@keyframes eq-bar {
+  from { transform: scaleY(0.2); }
+  to { transform: scaleY(1); }
+}
+
 @keyframes pulse-level {
   0%, 100% { background-color: var(--cell-0); }
   50% { background-color: var(--cell-4); }

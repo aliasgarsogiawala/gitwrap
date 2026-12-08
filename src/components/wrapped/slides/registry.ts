@@ -1,6 +1,7 @@
 import { valueOf } from "@/lib/wrapped/metric";
 import type { WrappedData } from "@/lib/wrapped/types";
 import { AchievementsSlide } from "./achievements-slide";
+import { AnthemSlide } from "./anthem-slide";
 import { CollaborationSlide } from "./collaboration-slide";
 import { ContributionsSlide } from "./contributions-slide";
 import { HeatmapSlide } from "./heatmap-slide";
@@ -12,6 +13,7 @@ import { PersonalitySlide } from "./personality-slide";
 import { ReposSlide } from "./repos-slide";
 import { StreakSlide } from "./streak-slide";
 import { SummarySlide } from "./summary-slide";
+import { TwinSlide } from "./twin-slide";
 import { WeekdaysSlide } from "./weekdays-slide";
 import type { SlideDefinition } from "./types";
 
@@ -97,7 +99,9 @@ export const SLIDES: SlideDefinition[] = [
     Component: AchievementsSlide,
     isAvailable: (d) => d.achievements.length > 0,
   },
-  { id: "personality", surface: "ink", durationMs: 7500, Component: PersonalitySlide },
+  { id: "personality", surface: "ink", durationMs: 8000, Component: PersonalitySlide },
+  { id: "anthem", surface: "tangerine", durationMs: 9000, Component: AnthemSlide },
+  { id: "twin", surface: "sun", durationMs: 8000, Component: TwinSlide },
   { id: "summary", surface: "gum", durationMs: null, Component: SummarySlide },
 ];
 
