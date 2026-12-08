@@ -15,6 +15,11 @@ import { MONTH_NAMES } from "@/lib/wrapped/period";
 const WIDTH = 1080;
 const HEIGHT = 1920;
 const PAD = 80;
+const MEASURE = WIDTH - PAD * 2;
+
+/** Font size that keeps `text` on one line of `width` px. `emPerChar` is a safe average advance. */
+const fitLine = (text: string, width: number, emPerChar: number, max: number) =>
+  Math.min(max, Math.floor(width / (text.length * emPerChar)));
 
 /**
  * Portrait story card (1080×1920) for Instagram, WhatsApp status and the
@@ -59,6 +64,9 @@ export async function GET(request: Request, ctx: RouteContext<"/api/card/[userna
   const cell = 15;
   const gap = 2.6;
 
+  const twinName = twin?.twin ? `@${twin.twin.login}` : null;
+  const shareUrl = `${siteUrl().host}/${data.profile.login.toLowerCase()}`;
+
   return new ImageResponse(
     <div
       style={{
@@ -66,7 +74,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/card/[userna
         flexDirection: "column",
         width: "100%",
         height: "100%",
-        padding: PAD,
+        padding: `72px ${PAD}px 0`,
         background: colors.bg,
         color: colors.fg,
         fontFamily: "Anybody",
@@ -84,21 +92,22 @@ export async function GET(request: Request, ctx: RouteContext<"/api/card/[userna
       <div
         style={{
           display: "flex",
-          marginTop: 70,
+          marginTop: 52,
           fontFamily: "Anybody Condensed",
-          fontSize: 190,
-          lineHeight: 0.86,
+          fontSize: 172,
+          lineHeight: 0.9,
           textTransform: "uppercase",
-          letterSpacing: -4,
+          // The black condensed cut is spaced for text sizes. Any tighter and capitals fuse.
+          letterSpacing: 5,
         }}
       >
         {data.personality.title}
       </div>
-      <div style={{ display: "flex", marginTop: 28, fontSize: 40, lineHeight: 1.2 }}>
+      <div style={{ display: "flex", marginTop: 24, fontSize: 40, lineHeight: 1.2 }}>
         {data.personality.tagline}
       </div>
 
-      <div style={{ display: "flex", gap, marginTop: 60 }}>
+      <div style={{ display: "flex", gap, marginTop: 48 }}>
         {weeks.map((week, w) => (
           <div key={w} style={{ display: "flex", flexDirection: "column", gap }}>
             {Array.from({ length: 7 }, (_, d) => {
@@ -118,20 +127,23 @@ export async function GET(request: Request, ctx: RouteContext<"/api/card/[userna
           </div>
         ))}
       </div>
+      <div style={{ display: "flex", marginTop: 18, fontSize: 28 }}>
+        {`Played as music, this graph is ${preset.genre} at ${preset.bpm} bpm`}
+      </div>
 
       <div
         style={{
           display: "flex",
           flexWrap: "wrap",
-          marginTop: 60,
-          paddingTop: 40,
+          marginTop: 40,
+          paddingTop: 36,
           borderTop: `6px solid ${colors.fg}`,
-          rowGap: 40,
+          rowGap: 32,
         }}
       >
         {facts.map((fact) => (
           <div key={fact.label} style={{ display: "flex", flexDirection: "column", width: "50%" }}>
-            <div style={{ fontFamily: "Anybody Condensed", fontSize: 104, lineHeight: 0.9 }}>
+            <div style={{ fontFamily: "Anybody Condensed", fontSize: 104, lineHeight: 0.9, letterSpacing: 2 }}>
               {fact.value}
             </div>
             <div style={{ fontSize: 28, marginTop: 8 }}>{fact.label}</div>
@@ -139,13 +151,38 @@ export async function GET(request: Request, ctx: RouteContext<"/api/card/[userna
         ))}
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: "auto", fontSize: 32 }}>
-        {twin?.twin && <div>{`Git twin: @${twin.twin.login}, ${twin.similarity}% match`}</div>}
-        <div>{`Anthem: ${anthem.title}, ${anthem.artist}`}</div>
-        <div>{`Soundtrack: ${preset.genre}, ${preset.bpm} bpm, made from this graph`}</div>
-        <div
-          style={{ fontSize: 26, marginTop: 20 }}
-        >{`${siteUrl().host}/${data.profile.login.toLowerCase()}`}</div>
+      {/* Inverted, full-bleed footer: who you matched, what you sound like, where to watch. */}
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          margin: `auto -${PAD}px 0`,
+          padding: `52px ${PAD}px 60px`,
+          background: colors.fg,
+          color: colors.bg,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "flex-end" }}>
+          {twin?.twin && twinName && (
+            <div style={{ display: "flex", alignItems: "flex-end", gap: 22, width: "50%" }}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- satori renders plain img */}
+              <img src={twin.twin.avatarUrl} width={120} height={120} alt="" style={{ objectFit: "cover" }} />
+              <FooterFact
+                value={twinName}
+                label={`Git twin, ${twin.similarity}% match`}
+                size={fitLine(twinName, 270, 0.42, 84)}
+              />
+            </div>
+          )}
+          <FooterFact
+            value={anthem.title}
+            label={`Anthem by ${anthem.artist}`}
+            size={fitLine(anthem.title, MEASURE / 2, 0.38, 84)}
+          />
+        </div>
+        <div style={{ display: "flex", marginTop: 40, fontSize: fitLine(shareUrl, MEASURE, 0.66, 36) }}>
+          {shareUrl}
+        </div>
       </div>
     </div>,
     {
@@ -154,5 +191,16 @@ export async function GET(request: Request, ctx: RouteContext<"/api/card/[userna
       fonts,
       headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" },
     },
+  );
+}
+
+function FooterFact({ value, label, size }: { value: string; label: string; size: number }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column" }}>
+      <div style={{ fontFamily: "Anybody Condensed", fontSize: size, lineHeight: 1, letterSpacing: 2 }}>
+        {value}
+      </div>
+      <div style={{ fontSize: 26, marginTop: 8 }}>{label}</div>
+    </div>
   );
 }
