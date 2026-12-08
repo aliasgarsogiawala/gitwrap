@@ -1,9 +1,11 @@
 "use client";
 
+import { Swords } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
 import { Wordmark } from "@/components/ui/wordmark";
+import { DuelForm } from "@/components/versus/duel-form";
 import { track } from "@/lib/analytics";
 import { EXAMPLES } from "@/lib/examples";
 import { unlockAudio } from "@/lib/music/audio-context";
@@ -55,13 +57,14 @@ export function Landing() {
 
         <div className="grid gap-8 px-5 sm:px-10 lg:grid-cols-[minmax(0,26rem)_minmax(0,44rem)] lg:justify-between lg:gap-16">
           <p className="max-w-[36ch] text-lg leading-snug sm:text-xl">
-            Type any GitHub username to replay its public 2026: streaks, busiest days, languages, the hours it
-            kept, and a card to share at the end.
+            Drop in a GitHub username (yours, or a friend&apos;s if you&apos;re nosy) and watch the year play
+            back like a story. Longest streak, busiest day, favourite languages, the hour you commit most.
+            You get a card to share at the end.
           </p>
           <div className="flex flex-col gap-3">
             <UsernameForm value={username} onChange={setUsername} />
             <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-base">
-              <span className="opacity-70">Or watch one:</span>
+              <span className="opacity-70">Or peek at someone else&apos;s:</span>
               {EXAMPLES.map((login) => (
                 <Link
                   key={login}
@@ -76,9 +79,41 @@ export function Landing() {
                 </Link>
               ))}
             </p>
+            <a
+              href="#duel"
+              className="mt-2 flex items-center gap-2 self-start text-base font-bold text-sun underline decoration-2 underline-offset-4"
+            >
+              <Swords className="size-5" aria-hidden />
+              Or duel a friend instead
+            </a>
           </div>
         </div>
       </div>
+
+      <section
+        id="duel"
+        data-surface="sun"
+        aria-labelledby="duel-heading"
+        className="grid scroll-mt-4 gap-8 px-5 py-12 sm:px-10 sm:py-16 lg:grid-cols-[minmax(0,26rem)_minmax(0,44rem)] lg:justify-between lg:gap-16"
+      >
+        <div className="flex flex-col gap-4">
+          <h2
+            id="duel-heading"
+            className="flex items-center gap-3 font-black uppercase leading-[0.9] tracking-title"
+            style={{ fontStretch: "70%", fontSize: "clamp(2.75rem, 8vw, 5.5rem)" }}
+          >
+            <Swords className="size-[0.8em] shrink-0" aria-hidden strokeWidth={2.5} />
+            Duel a friend
+          </h2>
+          <p className="max-w-[40ch] text-lg leading-snug">
+            Reckon you shipped more than your teammate? Put both usernames in and settle it. We line the two
+            years up row by row, from contributions and streaks to pull requests and reviews, and keep score.
+          </p>
+        </div>
+        <div className="flex flex-col justify-end">
+          <DuelForm />
+        </div>
+      </section>
 
       <section
         aria-labelledby="preview-heading"
@@ -91,19 +126,19 @@ export function Landing() {
             className="font-extrabold leading-[0.95] tracking-title"
             style={{ fontStretch: "80%", fontSize: "clamp(2.25rem, 6vw, 4rem)" }}
           >
-            {EXAMPLES.length} real years, already counted
+            Watch a real one first
           </h2>
           <p className="max-w-[44ch] text-lg leading-snug">
-            Every story has its own personality, an anthem, a soundtrack played from the contribution graph,
-            a Git twin, last year for comparison, and a card to share. After that, put yourself head to head
-            with a friend.
+            Each story gives you a coding personality and an anthem to go with it. The music playing in the
+            background is made from your contribution graph, so no two years sound alike. You&apos;ll also meet
+            your Git twin and see how you did against 2025.
           </p>
           <ExampleGallery />
         </div>
       </section>
 
       <footer className="flex flex-col gap-1 px-5 pb-6 text-sm opacity-70 sm:flex-row sm:justify-between sm:px-10">
-        <span>No sign-in. Only public activity is read.</span>
+        <span>No sign-in needed. We only look at public activity.</span>
         <span>
           Inspired by{" "}
           <a
@@ -114,7 +149,7 @@ export function Landing() {
           >
             git-wrapped.com
           </a>
-          . An independent project, not affiliated with GitHub.
+          . Made independently, not affiliated with GitHub.
         </span>
       </footer>
     </main>

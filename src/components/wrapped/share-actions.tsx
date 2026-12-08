@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Download, Music, RotateCcw, Share2, Swords } from "lucide-react";
+import { ArrowRight, Check, Download, Music, RotateCcw, Share2, Swords } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -17,7 +17,10 @@ interface Props {
   onCompare: () => void;
 }
 
-/** Share, download the portrait story card, open the song, and replay. */
+/**
+ * Duel first, then share, save, song and replay. Colours come from the
+ * current surface so every card colour keeps its buttons readable.
+ */
 export function ShareActions({ login, surface, onReplay, onCompare }: Props) {
   const [copied, setCopied] = useState(false);
 
@@ -33,43 +36,45 @@ export function ShareActions({ login, surface, onReplay, onCompare }: Props) {
 
   const button =
     "pointer-events-auto flex items-center justify-center gap-2 px-4 py-3 text-base font-bold transition-transform active:scale-[0.97]";
+  const outline = `${button} border-2 border-current`;
 
   return (
-    <div className="flex flex-wrap gap-2">
-      <button type="button" onClick={share} className={`${button} bg-ink text-gum`}>
-        {copied ? <Check className="size-5" aria-hidden /> : <Share2 className="size-5" aria-hidden />}
-        {copied ? "Link copied" : "Share"}
-      </button>
-      <a
-        href={cardImagePath(login, surface)}
-        download={`${login}-wrapped-2026.png`}
-        onClick={() => track("card_saved", { surface })}
-        className={`${button} border-2 border-ink`}
-      >
-        <Download className="size-5" aria-hidden />
-        Save
-      </a>
-      <Link href={songPath(login)} className={`${button} border-2 border-ink`} aria-label="Your song" title="Your song">
-        <Music className="size-5" aria-hidden />
-      </Link>
+    <div className="flex flex-col gap-2">
       <button
         type="button"
         onClick={onCompare}
-        className={`${button} border-2 border-ink`}
-        aria-label="Compare with a friend"
-        title="Compare with a friend"
+        className={`${button} w-full justify-between bg-[var(--surface-accent)] py-3.5 text-lg font-extrabold text-[var(--surface-accent-fg)]`}
+        style={{ fontStretch: "110%" }}
       >
-        <Swords className="size-5" aria-hidden />
+        <span className="flex items-center gap-2.5">
+          <Swords className="size-5" aria-hidden />
+          Duel a friend
+        </span>
+        <ArrowRight className="size-5" aria-hidden />
       </button>
-      <button
-        type="button"
-        onClick={onReplay}
-        className={`${button} border-2 border-ink`}
-        aria-label="Watch again"
-        title="Watch again"
-      >
-        <RotateCcw className="size-5" aria-hidden />
-      </button>
+      <div className="grid grid-cols-[1fr_1fr_auto_auto] gap-2">
+        <button type="button" onClick={share} className={`${button} bg-current`}>
+          <span className="flex items-center gap-2 text-[var(--surface-bg)]">
+            {copied ? <Check className="size-5" aria-hidden /> : <Share2 className="size-5" aria-hidden />}
+            {copied ? "Copied" : "Share"}
+          </span>
+        </button>
+        <a
+          href={cardImagePath(login, surface)}
+          download={`${login}-wrapped-2026.png`}
+          onClick={() => track("card_saved", { surface })}
+          className={outline}
+        >
+          <Download className="size-5" aria-hidden />
+          Save
+        </a>
+        <Link href={songPath(login)} className={outline} aria-label="Your song" title="Your song">
+          <Music className="size-5" aria-hidden />
+        </Link>
+        <button type="button" onClick={onReplay} className={outline} aria-label="Watch again" title="Watch again">
+          <RotateCcw className="size-5" aria-hidden />
+        </button>
+      </div>
     </div>
   );
 }

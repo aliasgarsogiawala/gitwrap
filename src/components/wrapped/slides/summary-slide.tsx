@@ -26,8 +26,9 @@ interface Fact {
 }
 
 /**
- * The card people screenshot: who, what they were, the year as squares and
- * six highlights. Everything above the buttons is the shareable crop.
+ * The card people screenshot: who, what they were, the year as squares,
+ * six highlights, anthem and twin. The framed card is the shareable crop;
+ * colour, duel and share controls sit below it.
  */
 export function SummarySlide({ data }: SlideProps) {
   const { restart, surfaceOverride, setSurfaceOverride } = useWrappedPlayer();
@@ -65,89 +66,111 @@ export function SummarySlide({ data }: SlideProps) {
   ];
   while (squares.length < 53 * 7) squares.push(-1);
 
+  const anthem = ANTHEMS[personality.id];
+
   return (
     // The last slide scrolls on short screens instead of clipping its buttons.
     // It takes taps itself, so the story's tap-to-navigate layer is not reached here.
-    <div className="pointer-events-auto flex h-full flex-col justify-between gap-5 overflow-y-auto overscroll-contain px-5 pb-6 pt-2">
-      <div className="flex flex-col gap-4">
-        <div className="flex items-center gap-3">
-          <Image src={profile.avatarUrl} alt="" width={48} height={48} className="size-12 object-cover" />
-          <div className="flex min-w-0 flex-col">
-            <span className="truncate text-lg font-extrabold leading-tight">@{profile.login}</span>
-            <span className="text-sm font-semibold">GitHub Wrapped {period.year}</span>
+    <div className="pointer-events-auto flex h-full flex-col justify-between gap-4 overflow-y-auto overscroll-contain px-4 pb-5 pt-1">
+      <article className="flex flex-col border-[3px] border-current">
+        <header className="flex items-center gap-2.5 bg-current px-3 py-2">
+          <Image src={profile.avatarUrl} alt="" width={32} height={32} className="size-8 shrink-0 object-cover" />
+          <span className="min-w-0 flex-1 truncate text-base font-extrabold text-[var(--surface-bg)]">
+            @{profile.login}
+          </span>
+          <span
+            className="shrink-0 text-sm font-black uppercase text-[var(--surface-bg)]"
+            style={{ fontStretch: "70%" }}
+          >
+            Wrapped {period.year}
+          </span>
+        </header>
+
+        <div className="flex flex-col gap-3 px-3.5 pb-4 pt-3.5">
+          <div className="flex flex-col gap-1">
+            <span className="text-xs font-bold uppercase tracking-wider opacity-70">
+              {period.year} personality
+            </span>
+            <motion.h2
+              className="font-black uppercase leading-[0.9] tracking-title"
+              style={{
+                fontStretch: "70%",
+                wordSpacing: "0.12em",
+                fontSize: fitToMeasure(longestLine, 0.56, "4.5rem"),
+              }}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, ease: EASE_SNAP }}
+            >
+              {personality.title}
+            </motion.h2>
+          </div>
+
+          <div
+            aria-hidden="true"
+            className="grid gap-[2px]"
+            style={{
+              gridTemplateRows: "repeat(7, minmax(0, 1fr))",
+              gridTemplateColumns: "repeat(53, minmax(0, 1fr))",
+              gridAutoFlow: "column",
+            }}
+          >
+            {squares.map((level, i) =>
+              level === null ? (
+                <span key={i} />
+              ) : level === -1 ? (
+                <span key={i} className="aspect-square rounded-[1px] border border-current opacity-20" />
+              ) : (
+                <span
+                  key={i}
+                  className="cell cell-sweep rounded-[1px]"
+                  data-level={level}
+                  style={{ "--col": Math.floor(i / 7) * 0.5, "--row": 0 } as React.CSSProperties}
+                />
+              ),
+            )}
           </div>
         </div>
 
-        <motion.h2
-          className="font-black uppercase leading-[0.9] tracking-title"
-          style={{
-            fontStretch: "70%",
-            wordSpacing: "0.12em",
-            fontSize: fitToMeasure(longestLine, 0.5, "5rem"),
-          }}
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: EASE_SNAP }}
-        >
-          {personality.title}
-        </motion.h2>
+        {/* Hairline table: the gaps show the foreground colour between cells. */}
+        <dl className="grid grid-cols-2 gap-[2px] border-y-2 border-current bg-current">
+          {facts.map((fact, i) => (
+            <motion.div
+              key={fact.label}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.5 + i * 0.07 }}
+              className={`flex min-w-0 flex-col-reverse bg-[var(--surface-bg)] px-3.5 py-2.5 ${
+                i === facts.length - 1 && facts.length % 2 === 1 ? "col-span-2" : ""
+              }`}
+            >
+              <dt className="text-xs font-bold uppercase tracking-wide opacity-75">
+                {fact.label} {fact.note && <MetricNote metric={fact.note} />}
+              </dt>
+              <dd className="truncate text-3xl font-black tracking-tight" style={{ fontStretch: "70%" }}>
+                {fact.value}
+              </dd>
+            </motion.div>
+          ))}
+        </dl>
 
-        <div
-          aria-hidden="true"
-          className="grid gap-[2px]"
-          style={{
-            gridTemplateRows: "repeat(7, minmax(0, 1fr))",
-            gridTemplateColumns: "repeat(53, minmax(0, 1fr))",
-            gridAutoFlow: "column",
-          }}
-        >
-          {squares.map((level, i) =>
-            level === null ? (
-              <span key={i} />
-            ) : level === -1 ? (
-              <span key={i} className="aspect-square rounded-[1px] border border-current opacity-20" />
-            ) : (
-              <span
-                key={i}
-                className="cell cell-sweep rounded-[1px]"
-                data-level={level}
-                style={{ "--col": Math.floor(i / 7) * 0.5, "--row": 0 } as React.CSSProperties}
-              />
-            ),
-          )}
-        </div>
-        <div className="flex flex-col gap-0.5 text-sm font-bold">
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 px-3.5 py-3 text-sm">
+          <dt className="text-xs font-bold uppercase tracking-wide opacity-70">Anthem</dt>
+          <dd className="truncate font-bold">
+            {anthem.title}, {anthem.artist}
+          </dd>
           <Suspense fallback={null}>
             <TwinLine />
           </Suspense>
-          <p>
-            Anthem: {ANTHEMS[personality.id].title}, {ANTHEMS[personality.id].artist}
-          </p>
-        </div>
-      </div>
-
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-4 border-t-[3px] border-current pt-4">
-        {facts.map((fact, i) => (
-          <motion.div
-            key={fact.label}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.5 + i * 0.07 }}
-            className="flex min-w-0 flex-col-reverse"
-          >
-            <dt className="text-sm font-semibold">
-              {fact.label} {fact.note && <MetricNote metric={fact.note} />}
-            </dt>
-            <dd className="truncate text-3xl font-black tracking-tight" style={{ fontStretch: "70%" }}>
-              {fact.value}
-            </dd>
-          </motion.div>
-        ))}
-      </dl>
+        </dl>
+      </article>
 
       {comparing ? (
         <div className="flex flex-col gap-2">
-          <CompareForm login={profile.login} from="summary" />
+          <p className="text-lg font-extrabold" style={{ fontStretch: "110%" }}>
+            Who are you up against?
+          </p>
+          <CompareForm login={profile.login} from="summary" autoFocus />
           <button
             type="button"
             onClick={() => setComparing(false)}
@@ -158,26 +181,29 @@ export function SummarySlide({ data }: SlideProps) {
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <div
-            className="pointer-events-auto flex items-center gap-2"
-            role="radiogroup"
-            aria-label="Card colour"
-          >
-            {CARD_SURFACES.map((option) => (
-              <button
-                key={option}
-                type="button"
-                role="radio"
-                aria-checked={surface === option}
-                aria-label={option}
-                data-surface={option}
-                onClick={() => {
-                  setSurfaceOverride(option);
-                  track("card_colour", { surface: option });
-                }}
-                className={`size-8 border-2 ${surface === option ? "border-[var(--surface-fg)] outline-2 outline-offset-2 outline-current" : "border-black/20"}`}
-              />
-            ))}
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs font-bold uppercase tracking-wide opacity-75">Card colour</span>
+            <div className="pointer-events-auto flex items-center gap-2" role="radiogroup" aria-label="Card colour">
+              {CARD_SURFACES.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  role="radio"
+                  aria-checked={surface === option}
+                  aria-label={option}
+                  data-surface={option}
+                  onClick={() => {
+                    setSurfaceOverride(option);
+                    track("card_colour", { surface: option });
+                  }}
+                  className={`size-7 rounded-full border-2 transition-transform ${
+                    surface === option
+                      ? "scale-110 border-[var(--surface-fg)] outline-2 outline-offset-2 outline-current"
+                      : "border-black/25 hover:scale-105"
+                  }`}
+                />
+              ))}
+            </div>
           </div>
           <ShareActions
             login={profile.login}
@@ -196,8 +222,11 @@ function TwinLine() {
   const result = use(twin);
   if (!result?.twin) return null;
   return (
-    <p>
-      Git twin: @{result.twin.login}, {result.similarity}% match
-    </p>
+    <>
+      <dt className="text-xs font-bold uppercase tracking-wide opacity-70">Git twin</dt>
+      <dd className="truncate font-bold">
+        @{result.twin.login}, {result.similarity}% match
+      </dd>
+    </>
   );
 }

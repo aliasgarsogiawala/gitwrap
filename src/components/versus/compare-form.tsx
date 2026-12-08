@@ -13,10 +13,12 @@ interface Props {
   login: string;
   from: "summary" | "versus" | "landing";
   className?: string;
+  /** Focus the input on mount, for when the form opens from a button. */
+  autoFocus?: boolean;
 }
 
-/** "Compare with @___": opens the head-to-head page. */
-export function CompareForm({ login, from, className = "" }: Props) {
+/** "vs @___": opens the head-to-head page. */
+export function CompareForm({ login, from, className = "", autoFocus = false }: Props) {
   const router = useRouter();
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -27,11 +29,11 @@ export function CompareForm({ login, from, className = "" }: Props) {
     event.preventDefault();
     const other = normalizeUsername(value);
     if (!other) {
-      setError(value.trim() ? "Not a GitHub username." : "Type a username to compare with.");
+      setError(value.trim() ? "That isn't a GitHub username." : "Who are you up against? Type their username.");
       return;
     }
     if (other === login.toLowerCase()) {
-      setError("Pick someone else. You always tie with yourself.");
+      setError("Pick someone else. You'd only tie with yourself.");
       return;
     }
     setError(null);
@@ -57,6 +59,7 @@ export function CompareForm({ login, from, className = "" }: Props) {
             autoCorrect="off"
             spellCheck={false}
             enterKeyHint="go"
+            autoFocus={autoFocus}
             maxLength={100}
             aria-label="GitHub username to compare with"
             className="w-full min-w-0 bg-transparent py-2.5 text-base font-semibold outline-none placeholder:text-current placeholder:opacity-45"
@@ -68,7 +71,7 @@ export function CompareForm({ login, from, className = "" }: Props) {
           className="flex items-center gap-2 bg-current px-4 py-2.5 font-bold transition-transform active:scale-[0.97] disabled:opacity-70"
         >
           <Swords className="size-5 text-[var(--surface-bg)]" aria-hidden />
-          <span className="text-[var(--surface-bg)]">{pending ? "Loading…" : "Compare"}</span>
+          <span className="text-[var(--surface-bg)]">{pending ? "Loading…" : "Duel"}</span>
         </button>
       </div>
       <p aria-live="polite" className="min-h-5 text-sm font-semibold">
