@@ -14,6 +14,7 @@ import type {
   RepoSummary,
   WrappedData,
   WrappedPeriod,
+  YearComparison,
 } from "./types";
 
 const LEVELS: Record<RawContributionLevel, ContributionLevel> = {
@@ -91,6 +92,9 @@ export function buildWrapped(raw: RawYearActivity, period: WrappedPeriod, genera
   const peakMonth = stats.busiestMonth(months);
   const peakWeek = stats.busiestWeek(calendar);
   const first = stats.firstContribution(calendar);
+  const latest = stats.lastContribution(calendar);
+  const total = collection.contributionCalendar.totalContributions;
+  const projected = stats.projectYearTotal(total, period.daysElapsed, daysInYear(period.year));
   const gap = stats.longestBreak(calendar);
   const weekend = stats.weekendShare(weekdays);
   const hasActivity = calendar.some((day) => day.count > 0);
@@ -98,7 +102,7 @@ export function buildWrapped(raw: RawYearActivity, period: WrappedPeriod, genera
   const commitHours = buildCommitHours(raw.commitTimes);
 
   const input: Omit<WrappedData, "personality" | "achievements"> = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     generatedAt,
     period,
     profile: {
@@ -111,13 +115,18 @@ export function buildWrapped(raw: RawYearActivity, period: WrappedPeriod, genera
       followers: user.followers.totalCount,
     },
     contributions: {
-      total: exact(collection.contributionCalendar.totalContributions),
+      total: exact(total),
       privateCount: exact(collection.restrictedContributionsCount),
       commits: exact(collection.totalCommitContributions),
       pullRequests: exact(collection.totalPullRequestContributions),
       issues: exact(collection.totalIssueContributions),
       reviews: exact(collection.totalPullRequestReviewContributions),
       calendar,
+      previousYear: buildPreviousYear(raw, period),
+      projectedTotal:
+        period.isPartial && projected !== null
+          ? estimate(projected, `Your daily average so far (${period.daysElapsed} days), carried to Dec 31`)
+          : unavailable("Only projected while the year is still running."),
     },
     streaks: {
       longest: longest ? exact(longest) : unavailable(NO_ACTIVITY),
@@ -129,6 +138,7 @@ export function buildWrapped(raw: RawYearActivity, period: WrappedPeriod, genera
       busiestMonth: peakMonth ? exact(peakMonth) : unavailable(NO_ACTIVITY),
       busiestWeek: peakWeek ? exact(peakWeek) : unavailable(NO_ACTIVITY),
       firstContribution: first ? exact(first) : unavailable(NO_ACTIVITY),
+      lastContribution: latest ? exact(latest) : unavailable(NO_ACTIVITY),
       longestBreak: gap ? exact(gap) : unavailable("No gaps between your first and latest contribution."),
       weekdayTotals: hasActivity ? exact(weekdays) : unavailable(NO_ACTIVITY),
       monthTotals: hasActivity ? exact(months) : unavailable(NO_ACTIVITY),
@@ -177,4 +187,34 @@ function buildCommitHours(times: RawYearActivity["commitTimes"]): WrappedData["r
       `in ${stats.formatUtcOffset(times.utcOffsetMinutes)}, the timezone on your latest sampled commit`,
     times.timestamps.length,
   );
+}
+
+const daysInYear = (year: number) => (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 86_400_000;
+
+/**
+ * Last year's calendar, compared like for like: the headline uses Jan 1 to
+ * the same day of the year, so a running year is never measured against a
+ * finished one. Accounts created after last year get no comparison.
+ */
+function buildPreviousYear(raw: RawYearActivity, period: WrappedPeriod): WrappedData["contributions"]["previousYear"] {
+  const year = period.year - 1;
+  if (raw.user.createdAt > new Date(Date.UTC(year, 11, 31, 23, 59, 59)).toISOString()) {
+    return unavailable(`The account was created after ${year}.`);
+  }
+  const cutoff = `${year}-${period.to.slice(5, 10)}`;
+  const days: ContributionDay[] = raw.user.lastYear.contributionCalendar.weeks
+    .flatMap((week) => week.contributionDays)
+    .filter((day) => day.date.startsWith(`${year}-`))
+    .map((day) => ({ date: day.date, count: day.contributionCount, level: 0, weekday: 0 }));
+  const samePeriod = days.filter((day) => day.date <= cutoff);
+
+  const comparison: YearComparison = {
+    year,
+    total: raw.user.lastYear.contributionCalendar.totalContributions,
+    samePeriodTotal: samePeriod.reduce((sum, day) => sum + day.count, 0),
+    samePeriodActiveDays: stats.activeDays(samePeriod),
+    activeDays: stats.activeDays(days),
+    longestStreak: stats.longestStreak(days)?.days ?? 0,
+  };
+  return exact(comparison);
 }

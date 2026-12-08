@@ -60,6 +60,8 @@ interface Feature {
   diff?: (a: number, b: number) => number;
   /** What to say when two profiles are close on it. */
   trait: (a: TwinProfile, b: TwinProfile) => string;
+  /** Whether the trait says anything for this pair (e.g. not "both 0"). */
+  meaningful?: (a: TwinProfile, b: TwinProfile) => boolean;
 }
 
 const typedTotal = (p: TwinProfile) => Math.max(1, p.commits + p.pullRequests + p.issues + p.reviews);
@@ -103,24 +105,28 @@ const FEATURES: Feature[] = [
     weight: 1,
     value: (p) => p.pullRequests / typedTotal(p),
     trait: () => "You ship through pull requests in the same proportion",
+    meaningful: (a, b) => a.pullRequests > 0 && b.pullRequests > 0,
   },
   {
     key: "reviews",
     weight: 1,
     value: (p) => p.reviews / typedTotal(p),
     trait: () => "You review other people's code about as much",
+    meaningful: (a, b) => a.reviews > 0 && b.reviews > 0,
   },
   {
     key: "open-source",
     weight: 1,
     value: (p) => Math.min(1, p.externalRepos / 10),
     trait: (a, b) => `Both commit to repos you do not own, ${a.externalRepos} and ${b.externalRepos} of them`,
+    meaningful: (a, b) => a.externalRepos > 0 && b.externalRepos > 0,
   },
   {
     key: "builder",
     weight: 1,
     value: (p) => Math.min(1, Math.log(1 + p.reposCreated) / Math.log(51)),
     trait: (a, b) => `Both start new things, ${a.reposCreated} and ${b.reposCreated} new repos`,
+    meaningful: (a, b) => a.reposCreated > 0 && b.reposCreated > 0,
   },
 ];
 
@@ -155,15 +161,22 @@ export function findTwin(you: TwinProfile, pool: TwinProfile[]): TwinMatch | nul
   const candidates = pool.filter((p) => p.login.toLowerCase() !== you.login.toLowerCase());
   if (candidates.length === 0) return null;
 
-  const ranked = candidates
+  const best = candidates
     .map((profile) => ({ profile, ...compare(you, profile) }))
-    .sort((x, y) => x.distance - y.distance);
-  const best = ranked[0];
+    .sort((x, y) => x.distance - y.distance)[0];
+  return toMatch(you, best);
+}
 
+/** How alike two specific people are, with the traits they share. Used by head-to-head. */
+export function matchProfiles(you: TwinProfile, other: TwinProfile): TwinMatch {
+  return toMatch(you, { profile: other, ...compare(you, other) });
+}
+
+function toMatch(you: TwinProfile, best: { profile: TwinProfile } & ReturnType<typeof compare>): TwinMatch {
   const traits = [
     ...(best.sameLanguage ? [`You both mostly write ${you.topLanguage}`] : []),
     ...best.gaps
-      .filter(({ gap }) => gap < 0.12)
+      .filter(({ gap, feature }) => gap < 0.12 && (feature.meaningful?.(you, best.profile) ?? true))
       .sort((x, y) => x.gap - y.gap)
       .map(({ feature }) => feature.trait(you, best.profile)),
   ].slice(0, 3);

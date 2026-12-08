@@ -25,8 +25,21 @@ export class Soundtrack {
   /** Bumped by stop(); a start that began before it is discarded. */
   private generation = 0;
   private bar = 0;
+  /** Steps scheduled ahead of the audio clock, so visuals can follow what is heard. */
+  private timeline: { time: number; bar: number; step: number }[] = [];
+  private heard: { bar: number; step: number } | null = null;
 
   constructor(private readonly song: Song) {}
+
+  /** The bar (= week) and sixteenth sounding right now, or null when stopped. */
+  now(): { bar: number; step: number } | null {
+    const ctx = this.ctx;
+    if (!ctx || !this.playing) return null;
+    while (this.timeline.length > 0 && this.timeline[0].time <= ctx.currentTime) {
+      this.heard = this.timeline.shift()!;
+    }
+    return this.heard;
+  }
 
   get playing(): boolean {
     return this.timer !== null;
@@ -75,6 +88,8 @@ export class Soundtrack {
     this.starting = null;
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    this.timeline = [];
+    this.heard = null;
     const ctx = this.ctx;
     if (!ctx || !this.master) return;
     this.master.gain.cancelScheduledValues(ctx.currentTime);
@@ -130,6 +145,7 @@ export class Soundtrack {
 
     while (this.nextTime < ctx.currentTime + LOOKAHEAD_S) {
       const swing = this.step % 2 === 1 ? preset.swing * sixteenth : 0;
+      this.timeline.push({ time: this.nextTime + swing, bar: this.bar, step: this.step });
       this.scheduleStep(this.nextTime + swing, sixteenth);
       this.nextTime += sixteenth;
       this.step += 1;

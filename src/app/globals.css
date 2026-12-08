@@ -31,6 +31,8 @@
   --text-headline--line-height: 0.95;
 
   --tracking-crush: -0.055em;
+  /* Uppercase word titles: capitals need more room than digits, or they collide. */
+  --tracking-title: -0.01em;
   --tracking-tight: -0.03em;
 
   --ease-snap: cubic-bezier(0.16, 1, 0.3, 1);

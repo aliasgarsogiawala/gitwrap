@@ -25,6 +25,8 @@ export const YEAR_QUERY = /* GraphQL */ `
     $from: DateTime!
     $to: DateTime!
     $mergedPrSearch: String!
+    $prevFrom: DateTime!
+    $prevTo: DateTime!
   ) {
     rateLimit { cost remaining resetAt }
     user(login: $login) {
@@ -74,6 +76,13 @@ export const YEAR_QUERY = /* GraphQL */ `
       ) {
         pageInfo { hasNextPage endCursor }
         nodes { ${OWNED_REPO_FIELDS} }
+      }
+      # The whole previous year, for the year-on-year slide. Same request, no extra call.
+      lastYear: contributionsCollection(from: $prevFrom, to: $prevTo) {
+        contributionCalendar {
+          totalContributions
+          weeks { contributionDays { date contributionCount } }
+        }
       }
     }
     mergedPullRequests: search(query: $mergedPrSearch, type: ISSUE, first: 1) {
@@ -205,6 +214,12 @@ export interface RawUser {
     commitContributionsByRepository: RawCommitContribution[];
   };
   repositories: { pageInfo: RawPageInfo; nodes: RawOwnedRepo[] };
+  lastYear: {
+    contributionCalendar: {
+      totalContributions: number;
+      weeks: { contributionDays: { date: string; contributionCount: number }[] }[];
+    };
+  };
 }
 
 export interface YearQueryResult {

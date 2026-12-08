@@ -15,14 +15,24 @@ export interface TwinResult {
   outContributed: number;
 }
 
+/** How long an incomplete pool (rate limit, outage, missing token) is kept before trying again. */
+const RETRY_SOON = { stale: 60, revalidate: 300, expire: 600 };
+
+interface Pool {
+  profiles: (TwinProfile & { blurb: string })[];
+  /** False when some members failed to load. */
+  complete: boolean;
+}
+
 /**
  * The pool's profiles, fetched through the normal cached Wrapped pipeline.
  * One shared copy for every visitor, refreshed daily, so twins cost about
- * one pool fetch a day in GitHub calls. Members that fail are left out.
+ * one pool fetch a day in GitHub calls. Members that fail are left out, and
+ * an incomplete pool is only cached for minutes, so one bad fetch cannot
+ * leave twins empty or skewed for days.
  */
-async function getPoolProfiles(): Promise<(TwinProfile & { blurb: string })[]> {
+async function getPoolProfiles(): Promise<Pool> {
   "use cache: remote";
-  cacheLife("days");
   cacheTag("twin-pool");
 
   const profiles: (TwinProfile & { blurb: string })[] = [];
@@ -34,15 +44,25 @@ async function getPoolProfiles(): Promise<(TwinProfile & { blurb: string })[]> {
       if (result.ok) profiles.push({ ...toTwinProfile(result.data), blurb: batch[k].blurb });
     });
   }
-  return profiles;
+  const complete = profiles.length === TWIN_POOL.length;
+  if (complete) cacheLife("days");
+  else cacheLife(RETRY_SOON);
+  return { profiles, complete };
+}
+
+/** Loads (or refreshes) the pool so the first visitor of the day does not wait. */
+export async function warmTwinPool(): Promise<{ loaded: number; of: number }> {
+  const { profiles } = await getPoolProfiles();
+  return { loaded: profiles.length, of: TWIN_POOL.length };
 }
 
 export async function getTwin(login: string): Promise<TwinResult | null> {
   "use cache: remote";
-  cacheLife("hours");
   cacheTag(`twin:${login.toLowerCase()}`);
 
-  const [you, pool] = await Promise.all([getWrapped(login), getPoolProfiles()]);
+  const [you, { profiles: pool, complete }] = await Promise.all([getWrapped(login), getPoolProfiles()]);
+  if (you.ok && complete) cacheLife("hours");
+  else cacheLife(RETRY_SOON);
   if (!you.ok || pool.length === 0) return null;
 
   const profile = toTwinProfile(you.data);

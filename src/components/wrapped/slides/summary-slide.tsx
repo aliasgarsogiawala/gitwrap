@@ -1,10 +1,12 @@
 "use client";
 
 import { motion } from "motion/react";
-import { Suspense, use } from "react";
+import { Suspense, use, useState } from "react";
 import Image from "next/image";
 
 import { MetricNote } from "@/components/ui/metric-note";
+import { CompareForm } from "@/components/versus/compare-form";
+import { track } from "@/lib/analytics";
 import { fitToMeasure } from "@/lib/design/fit";
 import { CARD_SURFACES } from "@/lib/design/surfaces";
 import { ANTHEMS } from "@/lib/music/anthems";
@@ -30,6 +32,7 @@ interface Fact {
 export function SummarySlide({ data }: SlideProps) {
   const { restart, surfaceOverride, setSurfaceOverride } = useWrappedPlayer();
   const surface = surfaceOverride ?? "gum";
+  const [comparing, setComparing] = useState(false);
   const { personality, profile, period } = data;
   const total = valueOf(data.contributions.total) ?? 0;
   const longest = valueOf(data.streaks.longest);
@@ -63,7 +66,9 @@ export function SummarySlide({ data }: SlideProps) {
   while (squares.length < 53 * 7) squares.push(-1);
 
   return (
-    <div className="flex h-full flex-col justify-between gap-5 px-5 pb-6 pt-2">
+    // The last slide scrolls on short screens instead of clipping its buttons.
+    // It takes taps itself, so the story's tap-to-navigate layer is not reached here.
+    <div className="pointer-events-auto flex h-full flex-col justify-between gap-5 overflow-y-auto overscroll-contain px-5 pb-6 pt-2">
       <div className="flex flex-col gap-4">
         <div className="flex items-center gap-3">
           <Image src={profile.avatarUrl} alt="" width={48} height={48} className="size-12 object-cover" />
@@ -74,11 +79,11 @@ export function SummarySlide({ data }: SlideProps) {
         </div>
 
         <motion.h2
-          className="font-black uppercase leading-[0.86] tracking-crush"
+          className="font-black uppercase leading-[0.9] tracking-title"
           style={{
-            fontStretch: "60%",
+            fontStretch: "70%",
             wordSpacing: "0.12em",
-            fontSize: fitToMeasure(longestLine, 0.45, "5rem"),
+            fontSize: fitToMeasure(longestLine, 0.5, "5rem"),
           }}
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
@@ -140,27 +145,48 @@ export function SummarySlide({ data }: SlideProps) {
         ))}
       </dl>
 
-      <div className="flex flex-col gap-3">
-        <div
-          className="pointer-events-auto flex items-center gap-2"
-          role="radiogroup"
-          aria-label="Card colour"
-        >
-          {CARD_SURFACES.map((option) => (
-            <button
-              key={option}
-              type="button"
-              role="radio"
-              aria-checked={surface === option}
-              aria-label={option}
-              data-surface={option}
-              onClick={() => setSurfaceOverride(option)}
-              className={`size-8 border-2 ${surface === option ? "border-[var(--surface-fg)] outline-2 outline-offset-2 outline-current" : "border-black/20"}`}
-            />
-          ))}
+      {comparing ? (
+        <div className="flex flex-col gap-2">
+          <CompareForm login={profile.login} from="summary" />
+          <button
+            type="button"
+            onClick={() => setComparing(false)}
+            className="pointer-events-auto self-start text-sm font-bold underline underline-offset-4"
+          >
+            Back to sharing
+          </button>
         </div>
-        <ShareActions login={profile.login} surface={surface} onReplay={restart} />
-      </div>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <div
+            className="pointer-events-auto flex items-center gap-2"
+            role="radiogroup"
+            aria-label="Card colour"
+          >
+            {CARD_SURFACES.map((option) => (
+              <button
+                key={option}
+                type="button"
+                role="radio"
+                aria-checked={surface === option}
+                aria-label={option}
+                data-surface={option}
+                onClick={() => {
+                  setSurfaceOverride(option);
+                  track("card_colour", { surface: option });
+                }}
+                className={`size-8 border-2 ${surface === option ? "border-[var(--surface-fg)] outline-2 outline-offset-2 outline-current" : "border-black/20"}`}
+              />
+            ))}
+          </div>
+          <ShareActions
+            login={profile.login}
+            surface={surface}
+            onReplay={restart}
+            onCompare={() => setComparing(true)}
+          />
+        </div>
+      )}
     </div>
   );
 }

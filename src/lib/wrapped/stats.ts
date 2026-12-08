@@ -62,6 +62,21 @@ export function firstContribution(calendar: ContributionDay[]): DayCount | null 
   return first ? { date: first.date, count: first.count } : null;
 }
 
+/** The most recent day of the calendar with any contribution. */
+export function lastContribution(calendar: ContributionDay[]): DayCount | null {
+  const last = calendar.findLast((day) => day.count > 0);
+  return last ? { date: last.date, count: last.count } : null;
+}
+
+/**
+ * Daily average so far, carried to the end of the year. Only meaningful
+ * once a month or so has passed and while the year is still running.
+ */
+export function projectYearTotal(total: number, daysElapsed: number, daysInYear: number): number | null {
+  if (daysElapsed < 30 || daysElapsed >= daysInYear || total <= 0) return null;
+  return Math.round((total / daysElapsed) * daysInYear);
+}
+
 /**
  * Longest run of empty days strictly between the first and last active day.
  * Days before the first contribution or after the latest one are not a

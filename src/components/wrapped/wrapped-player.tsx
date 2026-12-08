@@ -7,6 +7,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { track } from "@/lib/analytics";
+import { loadAnthem } from "@/lib/music/anthem-player";
+import { ANTHEMS } from "@/lib/music/anthems";
 import { isAudioUnlocked, unlockAudio } from "@/lib/music/audio-context";
 import { slideVariants } from "@/lib/motion/presets";
 import type { TwinResult } from "@/lib/twin/get-twin";
@@ -62,11 +65,34 @@ export function WrappedPlayer({ data }: { data: WrappedData }) {
     if (isAudioUnlocked()) autoStart();
   }, [autoStart]);
 
-  /** Any tap or key in the story counts as permission to play. */
+  // Which slides people actually reach: the drop-off curve of the story.
+  useEffect(() => {
+    track("slide_view", { slide: slide.id, position: index + 1 });
+  }, [slide.id, index]);
+
+  // Fetch and decode this person's anthem while the story plays, so it can
+  // start the moment its slide appears.
+  const anthemSrc = ANTHEMS[data.personality.id].src;
+  useEffect(() => {
+    loadAnthem(anthemSrc).catch(() => undefined);
+  }, [anthemSrc]);
+
+  // When a slide lets go of the story (the anthem ended, paused or was left),
+  // bring the generated soundtrack back, unless it was muted.
+  const wasHeld = useRef(false);
+  useEffect(() => {
+    if (wasHeld.current && !mediaHold) autoStart();
+    wasHeld.current = mediaHold;
+  }, [mediaHold, autoStart]);
+
+  /**
+   * Any tap or key in the story counts as permission to play. While a slide
+   * holds the story for its own audio, the soundtrack stays off.
+   */
   const wake = useCallback(() => {
     unlockAudio();
-    autoStart();
-  }, [autoStart]);
+    if (!mediaHold) autoStart();
+  }, [autoStart, mediaHold]);
   const last = index === slides.length - 1;
   const paused = held || userPaused || hidden || mediaHold;
 

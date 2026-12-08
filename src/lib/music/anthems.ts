@@ -1,81 +1,87 @@
 import type { PersonalityId } from "@/lib/wrapped/types";
 
 /**
- * A Def Leppard anthem per personality, played through Spotify's official
- * embed (Spotify holds the licence; logged-out visitors hear a preview,
- * logged-in ones the full track). Never bundle or re-synthesise the songs
- * themselves. IDs come from Def Leppard's official artist page on Spotify
- * (spotify:artist:6H1RjVyNruCmrBEWRbD0VZ), checked 2026-12-04.
- * The reasons are our own words, not lyrics.
+ * An anthem per personality: a 45-second clip of a Kevin MacLeod track,
+ * served from /public/anthems and played through the story's own audio.
+ * The tracks are licensed CC BY 4.0, which allows this use as long as
+ * the credit (ANTHEM_CREDIT) is shown wherever a clip plays.
+ * Source files: https://incompetech.com (downloaded 2026-12-08), trimmed,
+ * faded and loudness-matched to -14 LUFS with ffmpeg.
+ * The reasons are our own words.
  */
 export interface Anthem {
   title: string;
   artist: string;
-  spotifyId: string;
+  /** Path of the clip under /public. */
+  src: string;
   reason: string;
 }
 
-const DEF_LEPPARD = "Def Leppard";
+const ARTIST = "Kevin MacLeod";
+
+export const ANTHEM_CREDIT = "Music by Kevin MacLeod (incompetech.com)";
+export const ANTHEM_LICENSE = "CC BY 4.0";
+export const ANTHEM_LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/";
 
 export const ANTHEMS: Record<PersonalityId, Anthem> = {
   "commit-machine": {
-    title: "Rock Of Ages",
-    artist: DEF_LEPPARD,
-    spotifyId: "2AmEv442DGwSxMGZ9XEvBA",
-    reason: "Relentless, loud, and it never really stops. Like your commit log.",
+    title: "Volatile Reaction",
+    artist: ARTIST,
+    src: "/anthems/commit-machine.mp3",
+    reason: "Fast, loud and it never really stops. Like your commit log.",
   },
   "midnight-developer": {
-    title: "Hysteria",
-    artist: DEF_LEPPARD,
-    spotifyId: "2PFIZFcGry0po3ZfRZkzKc",
-    reason: "A late-night song for someone who does their best work after dark.",
+    title: "Hackbeat",
+    artist: ARTIST,
+    src: "/anthems/midnight-developer.mp3",
+    reason: "A dark, steady beat for someone who does their best work after midnight.",
   },
   "repository-hoarder": {
-    title: "Photograph",
-    artist: DEF_LEPPARD,
-    spotifyId: "18URo35acNKRTHfEdjTcGn",
-    reason: "You keep a snapshot of every idea. Usually as a new repo.",
+    title: "Itty Bitty 8 Bit",
+    artist: ARTIST,
+    src: "/anthems/repository-hoarder.mp3",
+    reason: "Small, bright and plenty of it. Like your list of repos.",
   },
   architect: {
-    title: "Love Bites",
-    artist: DEF_LEPPARD,
-    spotifyId: "3Dfy8YIxq89i84t108TvMi",
-    reason: "Slow, precise, every part in its place. Then the chorus lands.",
+    title: "The Complex",
+    artist: ARTIST,
+    src: "/anthems/architect.mp3",
+    reason: "Layered and deliberate, every part in its place.",
   },
   "open-source-warrior": {
-    title: "Animal",
-    artist: DEF_LEPPARD,
-    spotifyId: "4qjscZh4jfhkpcQG4ZQfi2",
-    reason: "Out in the wild, running with the pack, in everyone else's repos.",
+    title: "Big Rock",
+    artist: ARTIST,
+    src: "/anthems/open-source-warrior.mp3",
+    reason: "Loud enough to be heard in everyone else's repos.",
   },
   "bug-whisperer": {
-    title: "Foolin'",
-    artist: DEF_LEPPARD,
-    spotifyId: "1wv8bYmoqY3TAKKQY3Qn7t",
-    reason: "No bug fools you for long. You write it up before it gets the chance.",
+    title: "Investigations",
+    artist: ARTIST,
+    src: "/anthems/bug-whisperer.mp3",
+    reason: "Someone is on the case. Bugs do not stay hidden from you for long.",
   },
   "weekend-hacker": {
-    title: "Pour Some Sugar On Me",
-    artist: DEF_LEPPARD,
-    spotifyId: "0PdM2a6oIjqepoEfcJo0RO",
-    reason: "The ultimate weekend anthem, for the person who codes through theirs.",
+    title: "Funkorama",
+    artist: ARTIST,
+    src: "/anthems/weekend-hacker.mp3",
+    reason: "Saturday energy, for the person who codes through theirs.",
   },
   "steady-builder": {
-    title: "When Love And Hate Collide",
-    artist: DEF_LEPPARD,
-    spotifyId: "4YwR2G26Pp5jNUX3gN3EIP",
-    reason: "A slow build that pays off, one steady day at a time.",
+    title: "Movement Proposition",
+    artist: ARTIST,
+    src: "/anthems/steady-builder.mp3",
+    reason: "Always moving forward, one steady day at a time.",
   },
   sprinter: {
-    title: "Armageddon It",
-    artist: DEF_LEPPARD,
-    spotifyId: "16MQZkAIAAtI4X5NuiEwuq",
+    title: "Cut and Run",
+    artist: ARTIST,
+    src: "/anthems/sprinter.mp3",
     reason: "Quiet, quiet, then everything at once.",
   },
   "quiet-year": {
-    title: "Too Late For Love",
-    artist: DEF_LEPPARD,
-    spotifyId: "5vHyWEoEyIJT5RhR1fcN7y",
-    reason: "A quieter year on the graph. It is never too late for the next push.",
+    title: "Carefree",
+    artist: ARTIST,
+    src: "/anthems/quiet-year.mp3",
+    reason: "An easy year on the graph. Plenty of room for the next push.",
   },
 };

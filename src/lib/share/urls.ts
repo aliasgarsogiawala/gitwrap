@@ -18,3 +18,9 @@ export const cardImagePath = (login: string, surface: string) =>
   `/api/card/${login.toLowerCase()}?surface=${surface}`;
 
 export const ogImagePath = (login: string) => `${wrappedPath(login)}/opengraph-image`;
+
+/** Head-to-head between two people. */
+export const versusPath = (a: string, b: string) => `/${a.toLowerCase()}/vs/${b.toLowerCase()}`;
+
+/** A person's year as a song, with the graph lighting up in time. */
+export const songPath = (login: string) => `${wrappedPath(login)}/song`;

@@ -32,6 +32,8 @@ export async function fetchYearActivity(login: string, period: WrappedPeriod): P
     to: period.to,
     // `is:public` keeps private PRs out even when the token can see them.
     mergedPrSearch: `author:${login} is:pr is:public is:merged merged:${day(period.from)}..${day(period.to)}`,
+    prevFrom: new Date(Date.UTC(period.year - 1, 0, 1)).toISOString(),
+    prevTo: new Date(Date.UTC(period.year - 1, 11, 31, 23, 59, 59)).toISOString(),
   });
 
   if (!first.user) {

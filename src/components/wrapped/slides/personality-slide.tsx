@@ -27,8 +27,8 @@ export function PersonalitySlide({ data }: SlideProps) {
       </motion.p>
 
       <h2
-        className="font-black uppercase leading-[0.86] tracking-crush text-gum"
-        style={{ fontStretch: "60%", fontSize: fitToMeasure(longestWord, 0.45, "8rem") }}
+        className="font-black uppercase leading-[0.9] tracking-title text-gum"
+        style={{ fontStretch: "70%", fontSize: fitToMeasure(longestWord, 0.5, "8rem") }}
       >
         {words.map((word, i) => (
           <Rise key={i} delay={0.9 + i * 0.14}>

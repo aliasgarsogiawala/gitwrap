@@ -67,6 +67,18 @@ export interface DayCount {
   count: number;
 }
 
+/** The previous calendar year, for comparison. */
+export interface YearComparison {
+  year: number;
+  /** All of the previous year. */
+  total: number;
+  /** Jan 1 to the same day of the year as this period's end. */
+  samePeriodTotal: number;
+  samePeriodActiveDays: number;
+  activeDays: number;
+  longestStreak: number;
+}
+
 export interface MonthCount {
   /** 0 = January. */
   month: number;
@@ -131,7 +143,7 @@ export interface Achievement {
 }
 
 export interface WrappedData {
-  schemaVersion: 1;
+  schemaVersion: 2;
   generatedAt: string;
   period: WrappedPeriod;
   profile: WrappedProfile;
@@ -149,6 +161,10 @@ export interface WrappedData {
     issues: Metric<number>;
     reviews: Metric<number>;
     calendar: ContributionDay[];
+    /** The previous year, unavailable when the account did not exist yet. */
+    previousYear: Metric<YearComparison>;
+    /** This year's daily average carried to Dec 31, while the year is running. */
+    projectedTotal: Metric<number>;
   };
 
   streaks: {
@@ -164,6 +180,8 @@ export interface WrappedData {
     busiestWeek: Metric<DayCount>;
     /** First day of the year with a contribution. */
     firstContribution: Metric<DayCount>;
+    /** Most recent day with a contribution. */
+    lastContribution: Metric<DayCount>;
     /** Longest run of empty days between the first and last active day. */
     longestBreak: Metric<StreakRange>;
     /** Totals per weekday, index 0 = Sunday. */

@@ -1,34 +1,34 @@
 "use client";
 
-import { Check, Download, RotateCcw, Share2 } from "lucide-react";
+import { Check, Download, Music, RotateCcw, Share2, Swords } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
-import { cardImagePath, wrappedPath } from "@/lib/share/urls";
+import { track } from "@/lib/analytics";
+import { shareLink } from "@/lib/share/share-link";
+import { cardImagePath, songPath, wrappedPath } from "@/lib/share/urls";
 
 interface Props {
   login: string;
   /** Card colour, passed to the image so the download matches the screen. */
   surface: string;
   onReplay: () => void;
+  /** Opens the head-to-head form. */
+  onCompare: () => void;
 }
 
-/** Share, download the portrait story card, and replay. */
-export function ShareActions({ login, surface, onReplay }: Props) {
+/** Share, download the portrait story card, open the song, and replay. */
+export function ShareActions({ login, surface, onReplay, onCompare }: Props) {
   const [copied, setCopied] = useState(false);
 
   async function share() {
-    const url = new URL(wrappedPath(login), window.location.origin).toString();
-    if ("share" in navigator) {
-      try {
-        await navigator.share({ title: `${login}'s 2026 on GitHub`, url });
-        return;
-      } catch {
-        // Dismissed share sheet: fall through to copying.
-      }
+    const method = await shareLink(wrappedPath(login), `${login}'s 2026 on GitHub`);
+    if (!method) return;
+    track("share", { what: "story", method });
+    if (method === "copy") {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     }
-    await navigator.clipboard.writeText(url);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
   }
 
   const button =
@@ -43,14 +43,32 @@ export function ShareActions({ login, surface, onReplay }: Props) {
       <a
         href={cardImagePath(login, surface)}
         download={`${login}-wrapped-2026.png`}
+        onClick={() => track("card_saved", { surface })}
         className={`${button} border-2 border-ink`}
       >
         <Download className="size-5" aria-hidden />
-        Save image
+        Save
       </a>
-      <button type="button" onClick={onReplay} className={`${button} border-2 border-ink`}>
+      <Link href={songPath(login)} className={`${button} border-2 border-ink`} aria-label="Your song" title="Your song">
+        <Music className="size-5" aria-hidden />
+      </Link>
+      <button
+        type="button"
+        onClick={onCompare}
+        className={`${button} border-2 border-ink`}
+        aria-label="Compare with a friend"
+        title="Compare with a friend"
+      >
+        <Swords className="size-5" aria-hidden />
+      </button>
+      <button
+        type="button"
+        onClick={onReplay}
+        className={`${button} border-2 border-ink`}
+        aria-label="Watch again"
+        title="Watch again"
+      >
         <RotateCcw className="size-5" aria-hidden />
-        Watch again
       </button>
     </div>
   );

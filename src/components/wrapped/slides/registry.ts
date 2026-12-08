@@ -4,6 +4,7 @@ import { AchievementsSlide } from "./achievements-slide";
 import { AnthemSlide } from "./anthem-slide";
 import { CollaborationSlide } from "./collaboration-slide";
 import { ContributionsSlide } from "./contributions-slide";
+import { FirstsSlide } from "./firsts-slide";
 import { HeatmapSlide } from "./heatmap-slide";
 import { HoursSlide } from "./hours-slide";
 import { IntroSlide } from "./intro-slide";
@@ -14,6 +15,7 @@ import { ReposSlide } from "./repos-slide";
 import { StreakSlide } from "./streak-slide";
 import { SummarySlide } from "./summary-slide";
 import { TwinSlide } from "./twin-slide";
+import { VersusLastYearSlide } from "./versus-last-year-slide";
 import { WeekdaysSlide } from "./weekdays-slide";
 import type { SlideDefinition } from "./types";
 
@@ -36,6 +38,16 @@ export const SLIDES: SlideDefinition[] = [
     Component: ContributionsSlide,
     isAvailable: (d) => (valueOf(d.contributions.total) ?? 0) > 0,
   },
+  {
+    id: "versus-last-year",
+    surface: "lilac",
+    durationMs: 7500,
+    Component: VersusLastYearSlide,
+    isAvailable: (d) =>
+      (valueOf(d.contributions.total) ?? 0) > 0 &&
+      (d.contributions.previousYear.status !== "unavailable" ||
+        d.contributions.projectedTotal.status !== "unavailable"),
+  },
   { id: "heatmap", surface: "ink", durationMs: 7000, Component: HeatmapSlide, isAvailable: hasActivity },
   {
     id: "streak",
@@ -43,6 +55,14 @@ export const SLIDES: SlideDefinition[] = [
     durationMs: 6500,
     Component: StreakSlide,
     isAvailable: (d) => (valueOf(d.streaks.longest)?.days ?? 0) >= 2,
+  },
+  {
+    id: "firsts",
+    surface: "mint",
+    durationMs: 6500,
+    Component: FirstsSlide,
+    isAvailable: (d) =>
+      d.rhythm.firstContribution.status !== "unavailable" && d.rhythm.lastContribution.status !== "unavailable",
   },
   {
     id: "months",
@@ -100,7 +120,8 @@ export const SLIDES: SlideDefinition[] = [
     isAvailable: (d) => d.achievements.length > 0,
   },
   { id: "personality", surface: "ink", durationMs: 8000, Component: PersonalitySlide },
-  { id: "anthem", surface: "tangerine", durationMs: 9000, Component: AnthemSlide },
+  // Holds for the whole clip once it plays; 12 s gives time to press play otherwise.
+  { id: "anthem", surface: "tangerine", durationMs: 12000, Component: AnthemSlide },
   { id: "twin", surface: "sun", durationMs: 8000, Component: TwinSlide },
   { id: "summary", surface: "gum", durationMs: null, Component: SummarySlide },
 ];

@@ -23,8 +23,19 @@ export const wrappedCacheTag = (login: string) => `wrapped:${login.toLowerCase()
  * viral. Errors are returned, not thrown: thrown errors lose their class
  * across the cache boundary. Only successful results are cached for long.
  */
-export async function getWrapped(username: string): Promise<WrappedResult> {
+export function getWrapped(username: string): Promise<WrappedResult> {
+  return cachedWrapped(username, SCHEMA_VERSION);
+}
+
+/**
+ * Part of the cache key, so results cached by an older build (a different
+ * WrappedData shape) are never served to newer code. Bump with schemaVersion.
+ */
+const SCHEMA_VERSION = 2;
+
+async function cachedWrapped(username: string, schema: number): Promise<WrappedResult> {
   "use cache: remote";
+  void schema;
 
   const login = normalizeUsername(username);
   if (!login) {

@@ -23,6 +23,11 @@ On Vercel, add `GITHUB_TOKEN` to the project's environment variables. `NEXT_PUBL
 | `/` | Landing page with the username form (static). |
 | `/<username>` | The Wrapped experience, which is also the share link. Static shell, data streams in. |
 | `/<username>/opengraph-image` | Per-user 1200×630 link preview image. |
+| `/<a>/vs/<b>` | Head to head: two years side by side, a score over 8 counted categories, how alike they are. Has its own link preview. |
+| `/<username>/song` | The generated soundtrack on its own page, with the contribution graph lighting up in time. |
+| `/opengraph-image` | Link preview for the landing page (static). |
+| `/api/examples` | Small summaries of the landing-page examples (personality, anthem, totals) for the gallery. |
+| `/api/warm-twins` | Private function run daily by a Vercel Schedule to load the twin pool. Not reachable from outside. |
 | `/api/card/<username>?surface=gum` | Portrait 1080×1920 story card (`gum`, `cobalt`, `sun`, `mint`, `ink`), the "Save image" download. |
 | `/api/wrapped/<username>` | The same data as JSON, with proper status codes (400/404/429/502). |
 
@@ -70,6 +75,8 @@ The period is January 1, 2026 to now, or to December 31 once the year is over (`
 
 `getWrapped` uses `"use cache: remote"`, so one shared copy per username serves every instance (on Vercel this uses the platform cache). Lifetimes: successful results `hours`, unknown users `minutes`, rate limits and outages 30–60 s. Errors are returned as values, never thrown, because thrown errors lose their class across the cache boundary. Invalidate one user with `revalidateTag(wrappedCacheTag(login))`.
 
+Last year's calendar (for the year-on-year slide) is an aliased `contributionsCollection` in the same first request, so it costs no extra call. `getWrapped` passes a schema version into its cache key: bump `SCHEMA_VERSION` with `schemaVersion` whenever the `WrappedData` shape changes, so results cached by an older build are never served to new code.
+
 A cold lookup is 2 GraphQL requests and 1 REST request for most users, plus one more GraphQL request per 100 public repos created this year (up to 5 pages).
 
 ## Design system
@@ -91,19 +98,21 @@ Current running order (slides without data are skipped, so a quiet year gets a s
 | --- | --- | --- | --- |
 | 1 | intro | cobalt | Avatar, greeting, which year on GitHub this is |
 | 2 | contributions | sun | Total, counting up, split into commits, PRs, issues, reviews, private |
-| 3 | heatmap | ink | The year as a tower of squares, streak and busiest day outlined |
-| 4 | streak | tangerine | Longest streak drawn one square per day, current streak, longest break |
-| 5 | months | cobalt | Busiest month skyline, biggest week, quietest finished month |
-| 6 | weekdays | mint | "You are a Tuesday person", weekday bars, weekend share |
-| 7 | hours | lilac | Peak commit hour from the sample, late-night share |
-| 8 | languages | sun | Ranked languages (estimate) |
-| 9 | repos | ink | Top repos by commits, new repos and their stars |
-| 10 | collaboration | tangerine | PRs opened, public PRs merged, issues, reviews, outside repos |
-| 11 | achievements | cobalt | Unlocked achievements with generated pixel badges |
-| 12 | personality | ink | The reveal, evidence, runner-up personalities, the soundtrack explained |
-| 13 | anthem | tangerine | A Def Leppard anthem picked by personality, in Spotify's official player |
-| 14 | twin | sun | Closest match among 20 well-known developers, match %, shared traits |
-| 15 | summary | gum | The shareable card in 5 colours: personality, year graph, twin, six highlights |
+| 3 | versus-last-year | lilac | 2026 against Jan 1 to the same date of 2025 (like for like), active days, streaks, and where the current pace lands by Dec 31 (estimate) |
+| 4 | heatmap | ink | The year as a tower of squares, streak and busiest day outlined |
+| 5 | streak | tangerine | Longest streak drawn one square per day, current streak, longest break |
+| 6 | firsts | mint | First contribution, biggest single day, most recent day |
+| 7 | months | cobalt | Busiest month skyline, biggest week, quietest finished month |
+| 8 | weekdays | mint | "You are a Tuesday person", weekday bars, weekend share |
+| 9 | hours | lilac | Peak commit hour from the sample, late-night share |
+| 10 | languages | sun | Ranked languages (estimate) |
+| 11 | repos | ink | Top repos by commits, new repos and their stars |
+| 12 | collaboration | tangerine | PRs opened, public PRs merged, issues, reviews, outside repos |
+| 13 | achievements | cobalt | Unlocked achievements with generated pixel badges |
+| 14 | personality | ink | The reveal, evidence, runner-up personalities, the soundtrack explained |
+| 15 | anthem | tangerine | An anthem picked by personality (Kevin MacLeod, CC BY 4.0) that plays by itself |
+| 16 | twin | sun | Closest match among 20 well-known developers, match %, shared traits |
+| 17 | summary | gum | The shareable card in 5 colours: personality, year graph, twin, six highlights. Share, save, song, compare and replay; scrolls on short screens |
 
 Copy lines that react to the numbers live next to each slide (e.g. `streakLine`, `hourLine`, `weekendLine`). Charts are drawn with `CellBar`, so they are made of the same squares as the year.
 
@@ -121,14 +130,32 @@ Testing on a phone: open `http://<your Mac's IP>:3000` (see `ipconfig getifaddr 
 
 ## Anthems
 
-`lib/music/anthems.ts` maps each personality to one of Def Leppard's top tracks on Spotify (IDs taken from their official artist page and checked against Spotify's oEmbed). The anthem slide uses Spotify's own embed through the iFrame API: Spotify holds the licence, logged-out visitors hear a 30-second preview and logged-in visitors the full song. Pressing play stops the generated soundtrack and holds the story on that slide. Never bundle the recordings or recreate the songs in the synth: that would be unlicensed use. The card and summary name the anthem as text only.
+`lib/music/anthems.ts` maps each personality to a track by Kevin MacLeod (incompetech.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The clips in `public/anthems/` are 45-second cuts of the originals (downloaded 2026-12-08), faded in and out and loudness-matched to -14 LUFS with ffmpeg. CC BY requires the credit, so the anthem slide always shows "Music by Kevin MacLeod (incompetech.com), licensed under CC BY 4.0". Keep it there, and keep it with any new track.
+
+`lib/music/anthem-player.ts` plays the clip through the same shared AudioContext as the soundtrack, not an `<audio>` element. Once that context is unlocked (the landing page's Play click, or any tap in the story) it can start sound at any time, iOS included, so the anthem starts by itself when its slide appears: the soundtrack fades out, the story holds for the whole clip, then moves on and the soundtrack comes back. If audio is still locked or sound was muted, the slide shows a play button instead. The clip is fetched and decoded while the earlier slides play.
+
+Do not use commercial recordings here (bundled, re-synthesised or hot-linked previews): the site is public, so that would be redistribution without a licence.
+
+## Head to head
+
+`lib/versus/compare.ts` builds the comparison from two cached Wrappeds: eight more-is-better rows (contributions, active days, longest streak, PRs, reviews, issues, new repos, other people's repos) decide the score; personality, top language, peak hour and weekend share are shown without a winner. "% alike" is the same `matchProfiles` scoring the Git twin uses. Start one from the Compare button on the summary slide or the form on any head-to-head page.
+
+## Landing page
+
+Under the hero: a muted, looping preview of a real story (`story-preview.tsx` renders the actual slide components small, from `/api/wrapped/<first example>`), a gallery of the examples with their personality and anthem (`/api/examples`), and a "N days left in 2026" countdown computed in the browser (the page itself is static). Examples live in `lib/examples.ts`.
+
+## Analytics
+
+Vercel Analytics (`<Analytics />` in the root layout) plus custom events through `lib/analytics.ts`: `slide_view` (slide and position, the story's drop-off curve), `card_saved`, `card_colour`, `share` (story, song or versus; native sheet or copy), `versus_start`, `song_play`, `example_open`, `anthem_play`. No usernames are sent. Turn on Web Analytics in the Vercel project for these to be collected; locally the script 404s, which is expected.
+
+## Twin pool warm-up
+
+`vercel.json` declares a Vercel Schedule, `warm-twin-pool`, that runs `/api/warm-twins` daily at 05:00 UTC as a private function. It loads the 20-developer pool so no visitor waits about 50 s for it. A pool that loads incompletely (rate limit, outage, missing token) is cached for minutes, not days, and so is any twin computed from it. Check runs with `vercel schedules executions list warm-twin-pool`, or run it now with `vercel schedules invoke warm-twin-pool`.
 
 ## Next steps
 
-- Head to head: `/<a>/vs/<b>` using the same similarity code.
-- Pre-warm the twin pool with a daily Vercel Schedule.
 - Stars earned this year on older repos (stargazer timelines, paginated, capped).
 - Organisation accounts (`user(login)` does not resolve them today).
-- Invalid usernames return 200 with the not-found UI because the page streams. A small `proxy.ts` check could return a real 404 before rendering.
+- Invalid usernames return 200 with the not-found UI because the page streams. A small `proxy.ts` check could return a real 404 before rendering. Same for `/<a>/vs/<a>`, which redirects on the client.
 
 The Anybody font files in `src/lib/share/fonts` are under the SIL Open Font License. This project is not affiliated with GitHub.

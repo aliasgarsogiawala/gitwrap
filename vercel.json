@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "src/app/api/warm-twins/route.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "warm-twin-pool": {
+      "schedule": "0 5 * * *",
+      "timezone": "UTC",
+      "function": "api/warm-twins"
+    }
+  }
+}
