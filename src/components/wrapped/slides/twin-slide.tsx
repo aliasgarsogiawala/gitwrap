@@ -65,20 +65,20 @@ function Twin({ data }: SlideProps) {
 
       <div className="flex items-end gap-0">
         <motion.div
-          className="relative z-10 aspect-square w-[34cqw] max-w-44 border-4 border-[var(--surface-bg)]"
+          className="relative z-10 aspect-square w-[22cqw] max-w-28 border-4 border-[var(--surface-bg)]"
           initial={{ x: -40, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
           transition={{ duration: 0.7, ease: EASE_SNAP, delay: 0.2 }}
         >
-          <Image src={data.profile.avatarUrl} alt="You" fill sizes="11rem" className="object-cover" />
+          <Image src={data.profile.avatarUrl} alt="You" fill sizes="7rem" className="object-cover" />
         </motion.div>
         <motion.div
-          className="relative -ml-4 aspect-square w-[34cqw] max-w-44 border-4 border-[var(--surface-bg)]"
+          className="relative -ml-4 aspect-square w-[22cqw] max-w-28 border-4 border-[var(--surface-bg)]"
           initial={{ x: 40, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
           transition={{ duration: 0.7, ease: EASE_SNAP, delay: 0.35 }}
         >
-          <Image src={match.avatarUrl} alt={match.login} fill sizes="11rem" className="object-cover" />
+          <Image src={match.avatarUrl} alt={match.login} fill sizes="7rem" className="object-cover" />
         </motion.div>
         <div className="ml-4 flex flex-col pb-1">
           <span className="flex items-baseline">
@@ -87,20 +87,20 @@ function Twin({ data }: SlideProps) {
               delay={0.5}
               duration={1.2}
               className="block font-black leading-[0.85] tracking-crush"
-              style={{ fontStretch: "60%", fontSize: "min(22cqw, 7rem)" }}
+              style={{ fontStretch: "60%", fontSize: "min(13cqw, 4rem)" }}
             />
-            <span className="text-3xl font-black">%</span>
+            <span className="text-xl font-black">%</span>
           </span>
           <span className="text-sm font-bold">match</span>
         </div>
       </div>
 
       <div>
-        <p className="text-4xl font-black tracking-tight" style={{ fontStretch: "80%" }}>
+        <p className="text-3xl font-black tracking-tight" style={{ fontStretch: "80%" }}>
           <Rise delay={0.6}>@{match.login}</Rise>
         </p>
         <motion.p
-          className="text-lg font-semibold"
+          className="text-base font-semibold"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.9 }}

@@ -130,8 +130,8 @@ export function Landing() {
           </h2>
           <p className="max-w-[44ch] text-lg leading-snug">
             Each story gives you a coding personality and an anthem to go with it. The music playing in the
-            background is made from your contribution graph, so no two years sound alike. You&apos;ll also meet
-            your Git twin and see how you did against 2025.
+            background is made from your contribution graph, so no two years sound alike. You&apos;ll also see
+            how you did against 2025.
           </p>
           <ExampleGallery />
         </div>

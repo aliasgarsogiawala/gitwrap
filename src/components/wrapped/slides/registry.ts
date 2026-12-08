@@ -122,7 +122,7 @@ export const SLIDES: SlideDefinition[] = [
   { id: "personality", surface: "ink", durationMs: 8000, Component: PersonalitySlide },
   // Holds for the whole clip once it plays; 12 s gives time to press play otherwise.
   { id: "anthem", surface: "tangerine", durationMs: 12000, Component: AnthemSlide },
-  { id: "twin", surface: "sun", durationMs: 8000, Component: TwinSlide },
+  { id: "twin", surface: "sun", durationMs: 6000, Component: TwinSlide },
   { id: "summary", surface: "gum", durationMs: null, Component: SummarySlide },
 ];
 

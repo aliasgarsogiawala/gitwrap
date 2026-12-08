@@ -64,7 +64,6 @@ export async function GET(request: Request, ctx: RouteContext<"/api/card/[userna
   const cell = 15;
   const gap = 2.6;
 
-  const twinName = twin?.twin ? `@${twin.twin.login}` : null;
   const shareUrl = `${siteUrl().host}/${data.profile.login.toLowerCase()}`;
 
   return new ImageResponse(
@@ -151,7 +150,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/card/[userna
         ))}
       </div>
 
-      {/* Inverted, full-bleed footer: who you matched, what you sound like, where to watch. */}
+      {/* Inverted, full-bleed footer: what you sound like, where to watch, and a small twin credit. */}
       <div
         style={{
           display: "flex",
@@ -162,24 +161,16 @@ export async function GET(request: Request, ctx: RouteContext<"/api/card/[userna
           color: colors.bg,
         }}
       >
-        <div style={{ display: "flex", alignItems: "flex-end" }}>
-          {twin?.twin && twinName && (
-            <div style={{ display: "flex", alignItems: "flex-end", gap: 22, width: "50%" }}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- satori renders plain img */}
-              <img src={twin.twin.avatarUrl} width={120} height={120} alt="" style={{ objectFit: "cover" }} />
-              <FooterFact
-                value={twinName}
-                label={`Git twin, ${twin.similarity}% match`}
-                size={fitLine(twinName, 270, 0.42, 84)}
-              />
-            </div>
-          )}
-          <FooterFact
-            value={anthem.title}
-            label={`Anthem by ${anthem.artist}`}
-            size={fitLine(anthem.title, MEASURE / 2, 0.38, 84)}
-          />
-        </div>
+        <FooterFact
+          value={anthem.title}
+          label={`Anthem by ${anthem.artist}`}
+          size={fitLine(anthem.title, MEASURE, 0.42, 84)}
+        />
+        {twin?.twin && (
+          <div style={{ display: "flex", marginTop: 8, fontSize: 26 }}>
+            {`Git twin: @${twin.twin.login}, ${twin.similarity}% match`}
+          </div>
+        )}
         <div style={{ display: "flex", marginTop: 40, fontSize: fitLine(shareUrl, MEASURE, 0.66, 36) }}>
           {shareUrl}
         </div>
